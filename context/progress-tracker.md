@@ -4,7 +4,15 @@ Update this file after every completed task. Anyone reading it should immediatel
 
 ---
 
-## Current Status
+## Current Status — v3
+
+**Source:** `docs/prd/v3-handoff-plan.md` (scope: ADR 0003). Phases V0–V9 and tasks 62–117 are in `context/build-plan.md` under "Hunar v3".
+**Phase:** V0 — Credibility fixes (IN PROGRESS, branch `feat/v3-phase0-credibility`)
+**Done in V0:** none yet
+**Next:** 62–77 in order of reviewer impact
+**Blockers:** Admin chat read-access rule needs owner approval before V2 ships (ADR 0003). OpenRouter free tier (50 requests/day) is exhausted by a few testers: buy credit before any demo.
+
+## v2 Status (frozen)
 
 **Phase:** Phase 5 — Polish + Rehearsal (IN PROGRESS 🚀)
 **Last completed:** 59 Contest demo script rehearsal — `docs/demo-script.md` (Task 59 / PRD §0.1, §0.2, §2.1, §22, §23; created authoritative 4-minute timed walkthrough script covering Roman Urdu onboarding F-003, Validator F-006, Human Gate 1 F-008, Launch Plan F-009, 30-day Content Calendar F-011, Today View F-013, Mentor Marketplace F-018/F-019, Metrics & Weekly Coach Gate 3 F-015/F-016/F-017, Super Admin Cohort Funnel D-003, Stalled Interventions F-029, and Agent Run Explorer traces F-033/F-034; includes pre-demo environment checklist, timing matrix, presenter talk-track, and contingency protocols)

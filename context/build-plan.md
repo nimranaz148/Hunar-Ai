@@ -548,3 +548,114 @@ Exit gate: Demo script runs end-to-end without errors. All documentation is writ
 
 Each task: acceptance tests first (`/architect`), then build, then `bash scripts/verify.sh`, then `/review`.
 
+---
+
+# Hunar v3
+
+> Source: `docs/prd/v3-handoff-plan.md`, with the scope change recorded in `docs/adr/0003-v3-scope-chat-video-payments-orders-metrics.md`. Each phase's full prompt, rules and acceptance checklist live in that file. Tasks below cite its phase and item number (for example `v3 P0.3`). v3 phases are prefixed `V` so they do not clash with the v2 phases above.
+
+## v3 Phase Map
+
+| Phase | Scope | Gate before the next phase |
+| --- | --- | --- |
+| V0 | Credibility fixes | Every V0 item verified by hand; LLM keys killed once and every template badge appears |
+| V1 | AI post editor with versions | Edit, accept, reject and undo work on real LLM output |
+| V2 | Unified chat, notifications, admin inbox, report/block, Terms and Privacy | Two users chat live; a report reaches admin; unread counts correct |
+| V3 | Mentor verification checklist, manual payment mode, meeting-link fallback | A full booking completes end to end in manual mode |
+| V4 | Agora rooms, in-room chat panel, verified minutes, reminders, session summary | Two real phones complete a 10-minute audio session on mobile data |
+| V5 | Pilot with 5 to 10 women and 2 to 3 mentors | At least 15 completed sessions and written feedback from at least 5 users |
+| V6 | Track record and tiers | Thresholds retuned from pilot numbers |
+| V7 | Shop page, WhatsApp order, customer-confirmed orders | At least 10 customer-confirmed orders from pilot users |
+| V8 | Screenshot metrics; Meta API only if justified | Extraction accuracy measured on 30 real screenshots |
+| V9 | AI quality, Urdu UI toggle, voice input, mobile pass | Eval set passes; every screen usable at 375 px width |
+
+Rules for every v3 task (v3 plan, "Rules for the developer"): the API owns logic; role and owner scoping on every route; Alembic for every schema change; Pydantic and Zod; regenerate the client; audit every important action; every new agent has a rule fallback and is traced in `agent_steps`; every new feature sits behind a feature flag with owner-scoping, role and happy-path tests; no real money, recording or ID-image storage; every new screen works at 375 px.
+
+Each task: acceptance tests first (`/architect`), then build, then `bash scripts/verify.sh`, then `/review`.
+
+## Phase V0 — Credibility fixes
+
+- [ ] 62 Alembic revision IDs 0007/0009 fit 32 chars; CI migrates an empty database — v3 P0.1
+- [ ] 63 `/admin/audit`: no sample rows, error card with Retry, CSV exports server data only — v3 P0.2
+- [ ] 64 `generated_by: "template"` on fallback records, "Template draft (AI unavailable)" badge and "Regenerate with AI" on validation, plan, outline, posts — v3 P0.3
+- [ ] 65 "Escrow" → "Payment hold", "Escrow Ledger" → "Payment Ledger", "Demo payment" badge — v3 P0.4
+- [ ] 66 "Verified mentor" wording → "Approved by Hunar admin" — v3 P0.5
+- [ ] 67 Landing copy: specialist agents plus one orchestrator, true agent count — v3 P0.6
+- [ ] 68 Remove internal IDs (F-xxx, D-xxx, PRD §) from the UI — v3 P0.7
+- [ ] 69 Confidence label "Confidence: 35% (low)" with a colour scale — v3 P0.8
+- [ ] 70 Sidebar exact-match highlight; `/mentor/mentees` and `/mentor/earnings` inside the shell — v3 P0.9
+- [ ] 71 On 401: clear state, redirect to `/login?next=...` — v3 P0.10
+- [ ] 72 Pricing: no cost data → warning, margin hidden — v3 P0.11
+- [ ] 73 `notify(user_id, kind, title, body, link)` service, called on booking and gate events — v3 P0.12
+- [ ] 74 Startup error when `NEXT_PUBLIC_API_URL` is missing (no localhost fallback) — v3 P0.13
+- [ ] 75 Feature flags and per-user daily agent limit enforced on the API, "daily limit reached" UI — v3 P0.14
+- [ ] 76 Every agent run traced in `agent_steps` and visible in Agent Explorer — v3 P0.15
+- [ ] 77 Migrate legacy `cost_pkr` keys in every seeded database — v3 P0.16
+
+## Phase V1 — AI post editor
+
+- [ ] 78 `content_item_versions`, `POST /content/items/{id}/ai-edit` proposal endpoint, `PostEditor` agent with Content QA pass and rule fallback, daily-limit count, trace and audit — v3 P1.2-P1.8
+- [ ] 79 "Ask AI to improve" box with chips, before/after diff, Accept / Reject / Edit then accept, version history drawer with Restore — v3 P1.1, P1.5, P1.6
+
+## Phase V2 — Chat, admin inbox, legal
+
+- [ ] 80 Chat data model, `ChatProvider`, API (list with unread, cursor paging, send, mark read, SSE stream) — v3 P2 data model and API
+- [ ] 81 Chat safety: 20 msg/min, 2,000 chars, pre-payment masking, block, report, audited admin access — v3 P2 safety rules
+- [ ] 82 `/messages` inbox and thread (mobile first), shell unread badge, "Contact Hunar support", Chat button on accepted bookings — v3 P2 user screens
+- [ ] 83 `/admin/inbox`, `/admin/reports`, `/admin/broadcast` — v3 P2 admin screens
+- [ ] 84 Message, report and broadcast notifications (batched) — v3 P2 notifications
+- [ ] 85 `/terms`, `/privacy`, footer and signup links, account deletion/export request — v3 P2 legal
+
+## Phase V3 — Verification, manual payments, meeting fallback
+
+- [ ] 86 Structured mentor profile fields, `mentor_verification_checks`, admin checklist gating approval, public list of passed checks — v3 P3.A
+- [ ] 87 `payment_mode` demo/manual, private receipt upload, `/admin/payments`, `payments_ledger`, refund rule at checkout — v3 P3.B
+- [ ] 88 `meeting_url` / `phone_contact` on bookings, mentor-editable, mentee-visible only — v3 P3.C
+
+## Phase V4 — Agora sessions
+
+- [ ] 89 `POST /bookings/{id}/room/token` (participants only, join window, short-lived) — v3 P4.1-P4.2
+- [ ] 90 `/sessions/[bookingId]` room: audio first, "Not recorded", in-room chat drawer, meeting-link fallback after two failed connects — v3 P4.3, P4.4, P4.7
+- [ ] 91 `session_presence`, verified minutes, delivered rule (both present ≥ 50%) — v3 P4.5-P4.6
+- [ ] 92 Admin Agora minutes estimate card with 70% warning — v3 P4.8
+- [ ] 93 Session reminders 24 h and 15 min before — v3 P4.9
+- [ ] 94 Session summary agent → action items addable to the launch plan — v3 P4.10
+
+## Phase V5 — Pilot instrumentation
+
+- [ ] 95 Pilot cohort and invite code; demo data hidden or labelled — v3 P5.1
+- [ ] 96 Admin pilot dashboard (reuses the cohort funnel) — v3 P5.2
+- [ ] 97 `feedback` table and one-tap prompts after a session and on day 7 — v3 P5.3
+- [ ] 98 Error reporting on web and API — v3 P5.4
+- [ ] 99 Written pilot protocol — v3 P5.5
+
+## Phase V6 — Track record and tiers
+
+- [ ] 100 Nightly `mentor_stats` / `founder_stats` job and profile sections explaining each number — v3 P6
+- [ ] 101 Tiers from settings, tier badge, admin override with audit and notification — v3 P6 tiers
+- [ ] 102 Anti-gaming: reviews only for delivered sessions, suspicious-pattern flags, demo mentors excluded — v3 P6 anti-gaming
+
+## Phase V7 — Shop and orders
+
+- [ ] 103 Public shop page `/s/[slug]` with WhatsApp order button, `shop_pages` flag, noindex by default — v3 P7.1
+- [ ] 104 Product photo upload — v3 P7.2
+- [ ] 105 `/orders` log — v3 P7.3
+- [ ] 106 Customer confirmation links `/c/[token]` (single use, 14-day expiry, rate limited) — v3 P7.4
+- [ ] 107 Orders feed metrics and dashboard revenue; only confirmed orders count — v3 P7.5-P7.7
+
+## Phase V8 — Screenshot metrics
+
+- [ ] 108 `metrics_snapshots.source`, source badge, screenshot upload — v3 P8.1, P8.4
+- [ ] 109 `POST /metrics/extract` vision extraction, confirm-before-save form, Urdu digits, daily limit — v3 P8.2, P8.3, P8.6, P8.7
+- [ ] 110 Weekly Coach names its sources; accuracy report on 30 screenshots — v3 P8.5 and acceptance
+
+## Phase V9 — AI quality, language, relationships, mobile
+
+- [ ] 111 Eval set (about 20 ideas) in CI for Validator, Planner, Strategist — v3 P9.A1
+- [ ] 112 "What we could not verify" and sources; Planner web search; one-shot `Critic` agent — v3 P9.A3-A5
+- [ ] 113 Hunar Guide chat screen with the daily limit shown — v3 P9.A6
+- [ ] 114 UI language toggle (English, Roman Urdu, Urdu RTL) — v3 P9.B1
+- [ ] 115 Voice input with an editable transcript — v3 P9.B2
+- [ ] 116 `mentorships`, health signal and nudges, Mentor Brief extended as relationship coach — v3 P9.C
+- [ ] 117 375 px pass on every screen, PWA basics, page-weight check — v3 P9.D
+
