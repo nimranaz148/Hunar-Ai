@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -277,6 +278,19 @@ export default function PlanApprovalPage() {
           />
         ) : (
           <>
+            <TemplateDraftNotice
+              generatedBy={gateData.plan.generated_by}
+              onRegenerate={
+                isApproved
+                  ? undefined
+                  : async () => {
+                      await PlanService.generatePlanApiV1BusinessesBusinessIdPlanGeneratePost({
+                        businessId: business.id,
+                      });
+                      await loadData();
+                    }
+              }
+            />
             {/* Header Gate Status Banner (PRD §30.2 Wireframe) */}
             <div className="p-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>

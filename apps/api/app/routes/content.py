@@ -10,6 +10,7 @@ from app.auth.dependencies import get_current_user, require_role
 from app.core.database import get_db
 from app.models.user import User
 from app.schemas.content import (
+    ContentCalendarResponse,
     ContentCalendarViewResponse,
     ContentItemResponse,
     ContentOutlineActionResponse,
@@ -28,6 +29,8 @@ from app.services.content import (
     get_research_report,
     get_today_content_item,
     mark_item_as_posted,
+    regenerate_content_item,
+    regenerate_content_outline,
     revise_content_outline,
     update_content_item,
     update_content_item_status,
@@ -261,4 +264,43 @@ async def post_item(
         user=current_user,
         post_url=payload.post_url,
         request_id=req_id,
+    )
+
+
+@router.post(
+    "/outline/regenerate",
+    response_model=ContentCalendarResponse,
+    summary="Regenerate a not-yet-approved outline with the Content Strategist",
+    status_code=status.HTTP_200_OK,
+)
+async def regenerate_outline(
+    business_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ContentCalendarResponse:
+    """Replace a template outline with an AI one when the AI is available again."""
+    req_id = getattr(request.state, "request_id", None)
+    return await regenerate_content_outline(
+        db=db, business_id=business_id, user=current_user, request_id=req_id
+    )
+
+
+@router.post(
+    "/items/{item_id}/regenerate",
+    response_model=ContentItemResponse,
+    summary="Rewrite one post with the Content Writer and QA agents",
+    status_code=status.HTTP_200_OK,
+)
+async def regenerate_item(
+    business_id: uuid.UUID,
+    item_id: uuid.UUID,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ContentItemResponse:
+    """Replace a template post with an AI-written one when the AI is available again."""
+    req_id = getattr(request.state, "request_id", None)
+    return await regenerate_content_item(
+        db=db, business_id=business_id, item_id=item_id, user=current_user, request_id=req_id
     )

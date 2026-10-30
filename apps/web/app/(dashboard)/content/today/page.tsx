@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -254,6 +255,20 @@ export default function TodayPostPage() {
 
         {item && (
           <div className="space-y-6">
+            <TemplateDraftNotice
+              generatedBy={item.generated_by}
+              onRegenerate={
+                item.status === "posted" || !business?.id
+                  ? undefined
+                  : async () => {
+                      await ContentService.regenerateItemApiV1BusinessesBusinessIdContentItemsItemIdRegeneratePost({
+                        businessId: business.id,
+                        itemId: item.id,
+                      });
+                      await loadTodayItem(true);
+                    }
+              }
+            />
             {/* Posted Banner if already published */}
             {item.status === "posted" && (
               <div className="p-4 bg-[var(--color-success-subtle)] border border-[var(--color-success-border)] rounded-[var(--radius-lg)] flex items-center justify-between gap-4">

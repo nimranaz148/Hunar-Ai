@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -273,6 +274,23 @@ export default function ContentItemEditorPage() {
               >
                 Return to Calendar
               </Link>
+            }
+          />
+        )}
+
+        {item && (
+          <TemplateDraftNotice
+            generatedBy={item.generated_by}
+            onRegenerate={
+              item.status === "posted" || !business?.id
+                ? undefined
+                : async () => {
+                    await ContentService.regenerateItemApiV1BusinessesBusinessIdContentItemsItemIdRegeneratePost({
+                      businessId: business.id,
+                      itemId: item.id,
+                    });
+                    await loadItem();
+                  }
             }
           />
         )}

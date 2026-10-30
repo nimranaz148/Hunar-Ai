@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ContentCalendarResponse } from '../models/ContentCalendarResponse';
 import type { ContentCalendarViewResponse } from '../models/ContentCalendarViewResponse';
 import type { ContentItemResponse } from '../models/ContentItemResponse';
 import type { ContentOutlineActionResponse } from '../models/ContentOutlineActionResponse';
@@ -269,6 +270,53 @@ export class ContentService {
             },
             body: requestBody,
             mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Regenerate a not-yet-approved outline with the Content Strategist
+     * Replace a template outline with an AI one when the AI is available again.
+     * @returns ContentCalendarResponse Successful Response
+     * @throws ApiError
+     */
+    public static regenerateOutlineApiV1BusinessesBusinessIdContentOutlineRegeneratePost({
+        businessId,
+    }: {
+        businessId: string,
+    }): CancelablePromise<ContentCalendarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/businesses/{business_id}/content/outline/regenerate',
+            path: {
+                'business_id': businessId,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Rewrite one post with the Content Writer and QA agents
+     * Replace a template post with an AI-written one when the AI is available again.
+     * @returns ContentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static regenerateItemApiV1BusinessesBusinessIdContentItemsItemIdRegeneratePost({
+        businessId,
+        itemId,
+    }: {
+        businessId: string,
+        itemId: string,
+    }): CancelablePromise<ContentItemResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/businesses/{business_id}/content/items/{item_id}/regenerate',
+            path: {
+                'business_id': businessId,
+                'item_id': itemId,
+            },
             errors: {
                 422: `Validation Error`,
             },

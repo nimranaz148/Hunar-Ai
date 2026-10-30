@@ -7,9 +7,10 @@ Update this file after every completed task. Anyone reading it should immediatel
 ## Current Status — v3
 
 **Source:** `docs/prd/v3-handoff-plan.md` (scope: ADR 0003). Phases V0–V9 and tasks 62–117 are in `context/build-plan.md` under "Hunar v3".
-**Phase:** V0 — Credibility fixes (IN PROGRESS, branch `feat/v3-phase0-credibility`)
-**Done in V0:** none yet
-**Next:** 62–77 in order of reviewer impact
+**Phase:** V0 — Credibility fixes (code complete, gate pending; branch `feat/v3-phase0-credibility`)
+**Done in V0:** 62–77 built with tests; `verify.sh` api, web, contract lanes green.
+**Gate still open (by hand):** run `alembic upgrade head` on each database (0016, 0017), click every screen for fake data or console errors, then blank the LLM keys once and confirm the "Template draft (AI unavailable)" badge on validation, plan, outline and posts.
+**Next:** V1 — AI post editor (tasks 78–79) after the V0 gate is passed.
 **Blockers:** Admin chat read-access rule needs owner approval before V2 ships (ADR 0003). OpenRouter free tier (50 requests/day) is exhausted by a few testers: buy credit before any demo.
 
 ## v2 Status (frozen)
@@ -125,6 +126,11 @@ _Date — decision — reason. Append only._
 - 2026-10-09 — Task 59 Contest Demo Script Rehearsal (PRD §0.1, §0.2, §2.1, §22, §23) completed. Authored `docs/demo-script.md` containing the definitive, timed 4-minute contest demonstration walkthrough (240s) for contest judges. Structures presentation into 5 sequential acts: Act 1 Problem Hook & Roman Urdu Onboarding Chat (`F-001`, `F-003`, `F-006`), Act 2 Human Gate 1, Unit Economics & 30-Day Launch Roadmap (`F-007`, `F-008`, `F-009`), Act 3 Content Engine, Today View & Mentor Marketplace (`F-011`, `F-013`, `F-018`, `F-019`), Act 4 Daily Metrics Analytics & Weekly Coach Growth Loop (`F-015`, `F-016`, `F-017`, `F-038`), and Act 5 Super Admin Cohort Funnel, Stalled Interventions & Agent Span Tracing (`D-003`, `D-004`, `F-029`, `F-033`, `F-034`). Includes pre-demo environment checklist, timing matrix, presenter talk-track, and fallback contingencies.
 
 - 2026-10-21 — Web redesign (ADR 0002, branch `ui-ux-devamp`). New flat purple/pink design system, rebuilt landing page (GSAP/ScrollTrigger/Lenis chapters, reduced-motion and mobile fallbacks), dashboard shell (grouped sidebar, Ctrl+K search, floating top bar), new `StatCard`/`DataGrid`/`FilterChips`/`PageHeader`, rebuilt `/dashboard` overview, restyled auth pages. **Repo health fixes found on the way:** `apps/web/lib/` had never been committed because the root `.gitignore` rule `lib/` swallowed it (rebuilt `api`, `format`, `permissions`, `utils`, `schemas/*` from call sites and tests, and added `!apps/web/lib/`); vitest lacked `matchMedia` (polyfilled in `vitest.setup.ts`); Tailwind v4 compiled `text-[var(--text-*)]` to a colour (590 occurrences replaced with `text-*`); `pnpm-lock.yaml` re-synced to `package.json`. 184/184 web tests pass. Not built, needs PRD change request: LinkedIn connection, per-agent pages, Learning, Messages (landing shows LinkedIn as "Coming soon"). Placeholders to replace are listed in `docs/design/content-todo.md`; hero artwork prompts in `docs/design/hero-prompts.md`.
+
+- 2026-10-31 — v3 adopted (ADR 0003, `docs/prd/v3-handoff-plan.md`); phases V0–V9 added to the build plan as tasks 62–117.
+- 2026-10-31 — V0: every agent call goes through `run_agent`/`run_traced`, which opens an SDK trace with the run's id and saves its spans to `agent_steps`; the SDK's default OpenAI exporter is replaced. `generated_by` ("ai"/"template") is decided per run: template if any fallback branch ran or no LLM call was answered; content posts are labelled per post.
+- 2026-10-31 — V0: the daily budget (PRD §36.18, default 5, Super Admin setting) counts only runs she starts on purpose: validation, pricing, launch_plan, content_strategy, content_writing, weekly_review, guide, post_editor. Onboarding chat turns, outline research and mentor briefs are not counted. Super Admin is exempt. The day resets at midnight Asia/Karachi. Kill switch is now read from the settings table, so it survives restarts.
+- 2026-10-31 — V0: flags enforced on the API: `mentor_marketplace` (browse services, create booking), `weekly_coach_agent` (trigger review), `user_registration` (sign-up). A flag with no row counts as on.
 
 ## Open Questions
 

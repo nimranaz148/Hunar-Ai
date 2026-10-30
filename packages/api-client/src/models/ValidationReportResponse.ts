@@ -15,6 +15,10 @@ export type ValidationReportResponse = {
     demand_summary?: string;
     pricing_insight?: string;
     reasoning?: string;
+    /**
+     * Who wrote it: the LLM or a rule-based fallback (template).
+     */
+    generated_by?: ('ai' | 'template' | null);
     created_at?: string;
     updated_at?: (string | null);
 };

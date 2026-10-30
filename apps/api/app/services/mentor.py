@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.agents.mentor_brief import run_mentor_brief_agent
+from app.agents.runner import run_traced
 from app.core.audit import record_audit_log
 from app.models.booking import Booking
 from app.models.business import Business
@@ -101,7 +102,7 @@ async def list_active_services(
         MentorServiceItemResponse(
             id=s.id,
             mentor_id=s.mentor_id,
-            mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Verified Mentor",
+            mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Hunar mentor",
             mentor_avatar_url=s.mentor.avatar_url if s.mentor else None,
             mentor_city=s.mentor.city if s.mentor else "Pakistan",
             mentor_rating=float(s.mentor.rating) if s.mentor else 5.0,
@@ -143,7 +144,7 @@ async def get_service_by_id(
     return MentorServiceDetailResponse(
         id=s.id,
         mentor_id=s.mentor_id,
-        mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Verified Mentor",
+        mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Hunar mentor",
         mentor_avatar_url=s.mentor.avatar_url if s.mentor else None,
         mentor_city=s.mentor.city if s.mentor else "Pakistan",
         mentor_rating=float(s.mentor.rating) if s.mentor else 5.0,
@@ -191,7 +192,7 @@ async def list_active_mentors(
         MentorSummaryResponse(
             id=m.id,
             user_id=m.user_id,
-            name=m.user.name if m.user else "Verified Mentor",
+            name=m.user.name if m.user else "Hunar mentor",
             city=m.city,
             bio=m.bio,
             niches=m.niches,
@@ -1108,18 +1109,24 @@ async def get_mentor_mentee_detail(
         )
 
     # 6. Run Mentor Brief Agent
-    brief_out = await run_mentor_brief_agent(
-        entrepreneur_name=mentee_user.name,
-        business_name=biz.name if biz else "New Venture",
-        niche=biz.niche if biz else "Business",
-        city=biz.city if biz else "Pakistan",
-        budget_pkr=biz.budget_pkr if biz else 20000,
-        tasks_total=tasks_total,
-        tasks_completed=tasks_completed,
-        content_posted=content_items_posted,
-        mentee_notes=latest_booking_notes,
-        competitor_gap=competitor_gap,
-        products_summary=products_summary,
+    brief_out, _ = await run_traced(
+        db,
+        "mentor_brief",
+        current_user.id,
+        biz.id if biz else None,
+        lambda: run_mentor_brief_agent(
+            entrepreneur_name=mentee_user.name,
+            business_name=biz.name if biz else "New Venture",
+            niche=biz.niche if biz else "Business",
+            city=biz.city if biz else "Pakistan",
+            budget_pkr=biz.budget_pkr if biz else 20000,
+            tasks_total=tasks_total,
+            tasks_completed=tasks_completed,
+            content_posted=content_items_posted,
+            mentee_notes=latest_booking_notes,
+            competitor_gap=competitor_gap,
+            products_summary=products_summary,
+        ),
     )
 
     mentor_brief_data = MenteeBriefData(

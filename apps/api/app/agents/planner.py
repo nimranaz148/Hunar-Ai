@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 
 logger = logging.getLogger(__name__)
 
@@ -239,6 +240,7 @@ async def run_planner_agent(
     # Deterministic fallback check for test keys or missing API key
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
+        mark_template()
         return _rule_based_fallback_plan(
             business_name=business_name,
             niche=niche,
@@ -285,9 +287,11 @@ async def run_planner_agent(
             and len(result.final_output.tasks) >= 12
         ):
             return result.final_output
+        mark_template()
         return fallback
     except Exception as exc:
         logger.warning(
             "Launch Planner LLM call failed, returning deterministic curriculum: %s", exc
         )
+        mark_template()
         return fallback

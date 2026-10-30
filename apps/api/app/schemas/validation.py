@@ -37,6 +37,9 @@ class ValidationReportResponse(BaseModel):
     demand_summary: str = ""
     pricing_insight: str = ""
     reasoning: str = ""
+    generated_by: Literal["ai", "template"] | None = Field(
+        default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
+    )
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime | None = None
 

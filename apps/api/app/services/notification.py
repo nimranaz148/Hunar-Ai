@@ -145,3 +145,29 @@ async def create_notification(
     await db.commit()
     await db.refresh(notification)
     return notification
+
+
+async def notify(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    kind: str,
+    title: str,
+    body: str,
+    link: str | None = None,
+) -> Notification:
+    """Queue an in-app notification inside the caller's transaction (v3 P0.12).
+
+    Unlike create_notification this does not commit: the notification is saved only if the
+    action it reports (a booking accepted, a plan ready) is saved too.
+    """
+    notification = Notification(
+        user_id=user_id,
+        title=title[:255],
+        message=body,
+        type=kind[:50],
+        link=link,
+        is_read=False,
+    )
+    db.add(notification)
+    await db.flush()
+    return notification

@@ -16,6 +16,10 @@ export type ContentCalendarResponse = {
     weekly_themes?: Array<WeeklyThemeItem>;
     format_distribution?: Record<string, any>;
     day_briefs?: Array<DayBriefItem>;
+    /**
+     * Who wrote it: the LLM or a rule-based fallback (template).
+     */
+    generated_by?: ('ai' | 'template' | null);
     revision_notes?: (string | null);
     approved_at?: (string | null);
     created_at?: (string | null);

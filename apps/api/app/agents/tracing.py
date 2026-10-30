@@ -70,6 +70,98 @@ def parse_timestamp(ts: str | None) -> datetime | None:
         return None
 
 
+SPAN_TYPES = ("agent", "generation", "function", "handoff", "guardrail", "custom")
+
+
+def span_to_step(span: Span[Any]) -> dict[str, Any]:
+    """Turn a finished SDK span into an agent_steps row (secrets redacted, payload truncated)."""
+    span_type = getattr(span.span_data, "type", "custom")
+    if span_type not in SPAN_TYPES:
+        span_type = "custom"
+
+    raw_data: dict[str, Any] = {}
+    for attr in ("name", "input", "output", "data", "from_agent", "to_agent", "model"):
+        if hasattr(span.span_data, attr):
+            raw_data[attr] = getattr(span.span_data, attr)
+
+    error_data = None
+    if span.error:
+        error_data = sanitize_and_truncate_data(
+            {"message": str(span.error.get("message", "Span error"))}
+            if isinstance(span.error, dict)
+            else {"message": str(span.error)}
+        )
+
+    return {
+        "trace_id": span.trace_id,
+        "span_id": span.span_id,
+        "parent_id": span.parent_id,
+        "span_type": span_type,
+        "started_at": parse_timestamp(span.started_at),
+        "ended_at": parse_timestamp(span.ended_at),
+        "data": sanitize_and_truncate_data(raw_data),
+        "error": error_data,
+    }
+
+
+async def write_steps(session: AsyncSession, steps: list[dict[str, Any]]) -> list[AgentStep]:
+    """Persist step dicts as agent_steps rows."""
+    created = [AgentStep(**item) for item in steps]
+    for step in created:
+        session.add(step)
+    await session.flush()
+    return created
+
+
+class TraceCollector(TracingProcessor):
+    """Process-wide SDK processor. Keeps spans only for traces that run_agent opened, until it
+    writes them; spans of any other trace are dropped so memory cannot grow without bound."""
+
+    def __init__(self) -> None:
+        self._spans: dict[str, list[dict[str, Any]]] = {}
+
+    def expect(self, trace_id: str) -> None:
+        self._spans.setdefault(trace_id, [])
+
+    def take(self, trace_id: str) -> list[dict[str, Any]]:
+        return self._spans.pop(trace_id, [])
+
+    def on_trace_start(self, trace: Trace) -> None:
+        pass
+
+    def on_trace_end(self, trace: Trace) -> None:
+        pass
+
+    def on_span_start(self, span: Span[Any]) -> None:
+        pass
+
+    def on_span_end(self, span: Span[Any]) -> None:
+        bucket = self._spans.get(span.trace_id)
+        if bucket is not None:
+            bucket.append(span_to_step(span))
+
+    def shutdown(self) -> None:
+        self._spans.clear()
+
+    def force_flush(self) -> None:
+        pass
+
+
+_collector: TraceCollector | None = None
+
+
+def get_trace_collector() -> TraceCollector:
+    """Install the collector as the SDK's only processor (once). This also drops the default
+    OpenAI exporter, which only logged 'OPENAI_API_KEY is not set' on every run."""
+    global _collector
+    if _collector is None:
+        from agents.tracing import set_trace_processors
+
+        _collector = TraceCollector()
+        set_trace_processors([_collector])
+    return _collector
+
+
 class DbTraceProcessor(TracingProcessor):
     """Trace processor exporting spans to the agent_steps PostgreSQL table."""
 
@@ -91,63 +183,13 @@ class DbTraceProcessor(TracingProcessor):
 
     def on_span_end(self, span: Span[Any]) -> None:
         """Export completed span into agent_steps data structure."""
-        span_type = getattr(span.span_data, "type", "custom")
-        if span_type not in ("agent", "generation", "function", "handoff", "guardrail", "custom"):
-            span_type = "custom"
-
-        raw_data: dict[str, Any] = {}
-        if hasattr(span.span_data, "name"):
-            raw_data["name"] = span.span_data.name
-        if hasattr(span.span_data, "input"):
-            raw_data["input"] = span.span_data.input
-        if hasattr(span.span_data, "output"):
-            raw_data["output"] = span.span_data.output
-        if hasattr(span.span_data, "data"):
-            raw_data["data"] = span.span_data.data
-
-        cleaned_data = sanitize_and_truncate_data(raw_data)
-
-        error_data = None
-        if span.error:
-            error_data = sanitize_and_truncate_data(
-                {"message": str(span.error.get("message", "Span error"))}
-                if isinstance(span.error, dict)
-                else {"message": str(span.error)}
-            )
-
-        step_dict = {
-            "trace_id": span.trace_id,
-            "span_id": span.span_id,
-            "parent_id": span.parent_id,
-            "span_type": span_type,
-            "started_at": parse_timestamp(span.started_at),
-            "ended_at": parse_timestamp(span.ended_at),
-            "data": cleaned_data,
-            "error": error_data,
-        }
-
-        self.buffered_spans.append(step_dict)
+        self.buffered_spans.append(span_to_step(span))
 
     async def flush_to_db(self, session: AsyncSession) -> list[AgentStep]:
         """Persist buffered spans directly to the database."""
-        created_steps: list[AgentStep] = []
-        while self.buffered_spans:
-            item = self.buffered_spans.pop(0)
-            step = AgentStep(
-                trace_id=item["trace_id"],
-                span_id=item["span_id"],
-                parent_id=item["parent_id"],
-                span_type=item["span_type"],
-                started_at=item["started_at"],
-                ended_at=item["ended_at"],
-                data=item["data"],
-                error=item["error"],
-            )
-            session.add(step)
-            created_steps.append(step)
-
-        await session.flush()
-        return created_steps
+        steps = await write_steps(session, self.buffered_spans)
+        self.buffered_spans.clear()
+        return steps
 
     def shutdown(self) -> None:
         """Clean up resources on shutdown."""

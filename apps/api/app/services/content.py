@@ -15,6 +15,7 @@ from app.agents.content_team import (
     run_writer_agent,
 )
 from app.agents.researcher import run_researcher_agent
+from app.agents.runner import run_traced
 from app.core.audit import record_audit_log
 from app.models.business import Business
 from app.models.content import ContentCalendar, ContentItem, ResearchReport
@@ -30,6 +31,7 @@ from app.schemas.content import (
     UpdateContentItemRequest,
 )
 from app.services.business import get_business_by_id
+from app.services.notification import notify
 
 
 def generate_default_day_briefs(niche: str) -> list[dict[str, Any]]:
@@ -147,10 +149,17 @@ async def get_or_create_content_calendar(
             "how_to_be_better": research_row.how_to_be_better,
             "hashtags": research_row.hashtags,
         }
-    agent_briefs = await run_strategist_agent(context)
+    agent_briefs, _ = await run_traced(
+        db,
+        "content_strategy",
+        business.owner_id,
+        business.id,
+        lambda: run_strategist_agent(context),
+    )
 
     calendar = ContentCalendar(
         business_id=business.id,
+        generated_by="ai" if agent_briefs else "template",
         status="awaiting_approval",
         pillars=get_default_pillars(),
         weekly_themes=get_default_weekly_themes(),
@@ -158,6 +167,14 @@ async def get_or_create_content_calendar(
         day_briefs=agent_briefs or generate_default_day_briefs(business.niche),
     )
     db.add(calendar)
+    await notify(
+        db,
+        business.owner_id,
+        "gate",
+        "Your content outline is ready",
+        "Review the 30-day outline before captions are written.",
+        link="/content/outline",
+    )
     await db.commit()
     await db.refresh(calendar)
     return calendar
@@ -175,8 +192,14 @@ async def get_or_create_research_report(
     if report:
         return report
 
-    researched = await run_researcher_agent(
-        business.name, business.niche, business.city, business.target_customer
+    researched, _ = await run_traced(
+        db,
+        "content_research",
+        business.owner_id,
+        business.id,
+        lambda: run_researcher_agent(
+            business.name, business.niche, business.city, business.target_customer
+        ),
     )
     if researched is not None:
         report = ResearchReport(
@@ -263,13 +286,20 @@ async def get_or_create_calendar_items(
         if b.get("day", i + 1) not in existing_days
     ]
     agent_context = _business_context(business)
-    written = await run_writer_agent(agent_context, pending)
-    visuals = await run_visual_agent(
-        agent_context,
-        [{**b, **written[b["day"]].model_dump()} for b in pending if b["day"] in written],
-    )
-    qa_fixes = await run_qa_agent(
-        agent_context, [{"day": d, **w.model_dump()} for d, w in written.items()]
+
+    async def _write_posts() -> tuple[dict[int, Any], dict[int, Any], dict[int, Any]]:
+        written = await run_writer_agent(agent_context, pending)
+        visuals = await run_visual_agent(
+            agent_context,
+            [{**b, **written[b["day"]].model_dump()} for b in pending if b["day"] in written],
+        )
+        qa_fixes = await run_qa_agent(
+            agent_context, [{"day": d, **w.model_dump()} for d, w in written.items()]
+        )
+        return written, visuals, qa_fixes
+
+    (written, visuals, qa_fixes), _ = await run_traced(
+        db, "content_writing", business.owner_id, business.id, _write_posts
     )
 
     for i, brief in enumerate(briefs):
@@ -339,6 +369,8 @@ async def get_or_create_calendar_items(
             video_prompt=video_prompt if fmt in ["reel", "story"] else None,
             alt_text=f"Product photography showcasing handcrafted {business.niche} by {business.name}",
             status="approved" if calendar.status == "approved" else "draft",
+            # Per post: the Writer may answer for some batches and fail for others.
+            generated_by="ai" if day in written else "template",
         )
         db.add(item)
         created_items.append(item)
@@ -785,3 +817,123 @@ async def get_research_report(
     business = await get_business_by_id(db, business_id, user)
     report = await get_or_create_research_report(db, business)
     return ResearchReportResponse.model_validate(report)
+
+
+async def regenerate_content_outline(
+    db: AsyncSession,
+    business_id: uuid.UUID,
+    user: User,
+    request_id: uuid.UUID | None = None,
+) -> ContentCalendarResponse:
+    """Re-run the Content Strategist on an outline that is not approved yet (v3 P0.3).
+
+    Lets her replace a template outline once the AI is reachable again. An approved outline is
+    left alone: its posts already exist and Gate 2 has been passed.
+    """
+    business = await get_business_by_id(db, business_id, user)
+    calendar = (
+        await db.execute(select(ContentCalendar).where(ContentCalendar.business_id == business.id))
+    ).scalar_one_or_none()
+    if not calendar:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Content outline not found for this business."
+        )
+    if calendar.status == "approved":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This outline is already approved and cannot be regenerated."
+        )
+
+    context = _business_context(business)
+    briefs, _ = await run_traced(
+        db,
+        "content_strategy",
+        user.id,
+        business.id,
+        lambda: run_strategist_agent(context),
+    )
+    if briefs:
+        calendar.day_briefs = briefs
+        calendar.generated_by = "ai"
+        calendar.updated_at = datetime.now(UTC)
+
+    await record_audit_log(
+        db=db,
+        action="content_outline.regenerated",
+        actor_id=user.id,
+        actor_role=user.role,
+        target_type="content_calendar",
+        target_id=str(calendar.id),
+        request_id=request_id,
+        meta={"business_id": str(business.id), "generated_by": calendar.generated_by},
+    )
+    await db.commit()
+    await db.refresh(calendar)
+    return ContentCalendarResponse.model_validate(calendar)
+
+
+async def regenerate_content_item(
+    db: AsyncSession,
+    business_id: uuid.UUID,
+    item_id: uuid.UUID,
+    user: User,
+    request_id: uuid.UUID | None = None,
+) -> ContentItemResponse:
+    """Re-write one post with the Content Writer and QA agents (v3 P0.3).
+
+    If the AI is still unavailable the post is returned unchanged, still marked "template".
+    """
+    business = await get_business_by_id(db, business_id, user)
+    item = (
+        await db.execute(
+            select(ContentItem)
+            .join(ContentCalendar, ContentItem.calendar_id == ContentCalendar.id)
+            .where(ContentItem.id == item_id, ContentCalendar.business_id == business.id)
+        )
+    ).scalar_one_or_none()
+    if not item:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Content item not found for this business.")
+    if item.status == "posted":
+        raise HTTPException(status.HTTP_409_CONFLICT, "A posted item cannot be regenerated.")
+
+    context = _business_context(business)
+    brief = {
+        "day": item.day,
+        "format": item.format,
+        "pillar": item.pillar,
+        "goal": item.goal,
+        "key_idea": item.hook,
+    }
+
+    async def _rewrite() -> tuple[dict[int, Any], dict[int, Any]]:
+        written = await run_writer_agent(context, [brief])
+        fixes = await run_qa_agent(
+            context, [{"day": d, **w.model_dump()} for d, w in written.items()]
+        )
+        return written, fixes
+
+    (written, fixes), _ = await run_traced(db, "content_writing", user.id, business.id, _rewrite)
+    if post := written.get(item.day):
+        item.hook, item.caption, item.cta, item.hashtags = (
+            post.hook,
+            post.caption,
+            post.cta,
+            post.hashtags,
+        )
+        if fix := fixes.get(item.day):
+            item.caption = fix.corrected_caption
+        item.generated_by = "ai"
+        item.updated_at = datetime.now(UTC)
+
+    await record_audit_log(
+        db=db,
+        action="content_item.regenerated",
+        actor_id=user.id,
+        actor_role=user.role,
+        target_type="content_item",
+        target_id=str(item.id),
+        request_id=request_id,
+        meta={"business_id": str(business.id), "day": item.day, "generated_by": item.generated_by},
+    )
+    await db.commit()
+    await db.refresh(item)
+    return ContentItemResponse.model_validate(item)

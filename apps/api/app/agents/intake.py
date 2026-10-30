@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 from app.schemas.onboarding import BusinessProfile
 
 logger = logging.getLogger(__name__)
@@ -161,6 +162,7 @@ async def process_intake_chat(
     # If no live API key is set, use deterministic fallback
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
+        mark_template()
         return _rule_based_fallback_extraction(messages, user_name)
 
     try:
@@ -190,8 +192,10 @@ async def process_intake_chat(
         elif isinstance(final_output, dict):
             return IntakeAgentResult.model_validate(final_output)
         else:
+            mark_template()
             return _rule_based_fallback_extraction(messages, user_name)
 
     except Exception as exc:
         logger.warning("Intake agent LLM call failed, falling back to rule parser: %s", exc)
+        mark_template()
         return _rule_based_fallback_extraction(messages, user_name)

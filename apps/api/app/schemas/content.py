@@ -2,7 +2,7 @@
 
 import datetime as dt
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,6 +45,9 @@ class ContentCalendarResponse(BaseModel):
     weekly_themes: list[WeeklyThemeItem] = Field(default_factory=list)
     format_distribution: dict[str, Any] = Field(default_factory=dict)
     day_briefs: list[DayBriefItem] = Field(default_factory=list)
+    generated_by: Literal["ai", "template"] | None = Field(
+        default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
+    )
     revision_notes: str | None = None
     approved_at: dt.datetime | None = None
     created_at: dt.datetime | None = None
@@ -114,6 +117,9 @@ class ContentItemResponse(BaseModel):
     status: str
     posted_at: dt.datetime | None = None
     post_url: str | None = None
+    generated_by: Literal["ai", "template"] | None = Field(
+        default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
+    )
     created_at: dt.datetime | None = None
     updated_at: dt.datetime | None = None
 

@@ -17,6 +17,7 @@ export type { AdminUpdateUserRequest } from './models/AdminUpdateUserRequest';
 export type { AdminUserResponse } from './models/AdminUserResponse';
 export { AgentProgressEvent } from './models/AgentProgressEvent';
 export { AgentProgressStep } from './models/AgentProgressStep';
+export type { AgentUsageResponse } from './models/AgentUsageResponse';
 export type { ApprovePlanRequest } from './models/ApprovePlanRequest';
 export type { ApproveProposalRequest } from './models/ApproveProposalRequest';
 export type { AvailabilitySlotItem } from './models/AvailabilitySlotItem';

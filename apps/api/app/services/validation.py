@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.runner import run_traced
 from app.agents.validator import run_validator_agent
 from app.core.audit import record_audit_log
 from app.models.business import Product, ValidationReport
@@ -56,16 +57,23 @@ async def generate_or_get_validation_report(
     products = list(prod_res.scalars().all())
     products_summary = ", ".join(f"{p.name} (PKR {p.price_pkr:,})" for p in products)
 
-    # Run agent
-    agent_output = await run_validator_agent(
-        business_name=business.name,
-        niche=business.niche,
-        city=business.city,
-        area=business.area,
-        budget_pkr=business.budget_pkr,
-        hours_per_week=business.hours_per_week,
-        target_customer=business.target_customer,
-        products_summary=products_summary,
+    # Run agent (traced; generated_by records AI vs rule fallback)
+    agent_output, generated_by = await run_traced(
+        db,
+        "validation",
+        user.id,
+        business_id,
+        lambda: run_validator_agent(
+            business_name=business.name,
+            niche=business.niche,
+            city=business.city,
+            area=business.area,
+            budget_pkr=business.budget_pkr,
+            hours_per_week=business.hours_per_week,
+            target_customer=business.target_customer,
+            products_summary=products_summary,
+        ),
+        input_summary=f"{business.niche} in {business.city}",
     )
 
     competitors_raw = [c.model_dump() for c in agent_output.competitors]
@@ -78,6 +86,7 @@ async def generate_or_get_validation_report(
         existing_report.demand_summary = agent_output.demand_summary
         existing_report.pricing_insight = agent_output.pricing_insight
         existing_report.reasoning = agent_output.reasoning
+        existing_report.generated_by = generated_by
         existing_report.updated_at = datetime.now(UTC)
         report = existing_report
     else:
@@ -91,6 +100,7 @@ async def generate_or_get_validation_report(
             demand_summary=agent_output.demand_summary,
             pricing_insight=agent_output.pricing_insight,
             reasoning=agent_output.reasoning,
+            generated_by=generated_by,
             created_at=datetime.now(UTC),
         )
         db.add(report)

@@ -575,22 +575,22 @@ Each task: acceptance tests first (`/architect`), then build, then `bash scripts
 
 ## Phase V0 — Credibility fixes
 
-- [ ] 62 Alembic revision IDs 0007/0009 fit 32 chars; CI migrates an empty database — v3 P0.1
-- [ ] 63 `/admin/audit`: no sample rows, error card with Retry, CSV exports server data only — v3 P0.2
-- [ ] 64 `generated_by: "template"` on fallback records, "Template draft (AI unavailable)" badge and "Regenerate with AI" on validation, plan, outline, posts — v3 P0.3
-- [ ] 65 "Escrow" → "Payment hold", "Escrow Ledger" → "Payment Ledger", "Demo payment" badge — v3 P0.4
-- [ ] 66 "Verified mentor" wording → "Approved by Hunar admin" — v3 P0.5
-- [ ] 67 Landing copy: specialist agents plus one orchestrator, true agent count — v3 P0.6
-- [ ] 68 Remove internal IDs (F-xxx, D-xxx, PRD §) from the UI — v3 P0.7
-- [ ] 69 Confidence label "Confidence: 35% (low)" with a colour scale — v3 P0.8
-- [ ] 70 Sidebar exact-match highlight; `/mentor/mentees` and `/mentor/earnings` inside the shell — v3 P0.9
-- [ ] 71 On 401: clear state, redirect to `/login?next=...` — v3 P0.10
-- [ ] 72 Pricing: no cost data → warning, margin hidden — v3 P0.11
-- [ ] 73 `notify(user_id, kind, title, body, link)` service, called on booking and gate events — v3 P0.12
-- [ ] 74 Startup error when `NEXT_PUBLIC_API_URL` is missing (no localhost fallback) — v3 P0.13
-- [ ] 75 Feature flags and per-user daily agent limit enforced on the API, "daily limit reached" UI — v3 P0.14
-- [ ] 76 Every agent run traced in `agent_steps` and visible in Agent Explorer — v3 P0.15
-- [ ] 77 Migrate legacy `cost_pkr` keys in every seeded database — v3 P0.16
+- [x] 62 Alembic revision IDs 0007/0009 fit 32 chars; CI migrates an empty database — v3 P0.1
+- [x] 63 `/admin/audit`: no sample rows, error card with Retry, CSV exports server data only — v3 P0.2
+- [x] 64 `generated_by: "template"` on fallback records, "Template draft (AI unavailable)" badge and "Regenerate with AI" on validation, plan, outline, posts — v3 P0.3
+- [x] 65 "Escrow" → "Payment hold", "Escrow Ledger" → "Payment Ledger", "Demo payment" badge — v3 P0.4
+- [x] 66 "Verified mentor" wording → "Approved by Hunar admin" — v3 P0.5
+- [x] 67 Landing copy: specialist agents plus one orchestrator, true agent count — v3 P0.6
+- [x] 68 Remove internal IDs (F-xxx, D-xxx, PRD §) from the UI — v3 P0.7
+- [x] 69 Confidence label "Confidence: 35% (low)" with a colour scale — v3 P0.8
+- [x] 70 Sidebar exact-match highlight; `/mentor/mentees` and `/mentor/earnings` inside the shell — v3 P0.9
+- [x] 71 On 401: clear state, redirect to `/login?next=...` — v3 P0.10
+- [x] 72 Pricing: no cost data → warning, margin hidden — v3 P0.11
+- [x] 73 `notify(user_id, kind, title, body, link)` service, called on booking and gate events — v3 P0.12
+- [x] 74 Startup error when `NEXT_PUBLIC_API_URL` is missing (no localhost fallback) — v3 P0.13
+- [x] 75 Feature flags and per-user daily agent limit enforced on the API, "daily limit reached" UI — v3 P0.14
+- [x] 76 Every agent run traced in `agent_steps` and visible in Agent Explorer — v3 P0.15
+- [x] 77 Migrate legacy `cost_pkr` keys in every seeded database — v3 P0.16
 
 ## Phase V1 — AI post editor
 

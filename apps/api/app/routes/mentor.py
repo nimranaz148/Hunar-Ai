@@ -26,6 +26,7 @@ from app.schemas.mentor import (
     MentorServiceUpdateRequest,
     MentorSummaryResponse,
 )
+from app.services.feature_flags import require_feature
 from app.services.mentor import (
     create_my_service,
     delete_my_service,
@@ -47,7 +48,10 @@ from app.services.mentor import (
 services_router = APIRouter(
     prefix="/api/v1/services",
     tags=["services"],
-    dependencies=[Depends(require_role("entrepreneur", "super_admin", "mentor"))],
+    dependencies=[
+        Depends(require_role("entrepreneur", "super_admin", "mentor")),
+        Depends(require_feature("mentor_marketplace", "The mentor marketplace")),
+    ],
 )
 
 mentors_router = APIRouter(

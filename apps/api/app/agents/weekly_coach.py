@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 from app.schemas.weekly_review import ProposedContentAdjustment, WeeklyReviewDiagnosis
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,7 @@ async def run_weekly_coach_agent(
 
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
+        mark_template()
         return fallback
 
     try:
@@ -176,9 +178,11 @@ async def run_weekly_coach_agent(
             and len(result.final_output.adjustments) > 0
         ):
             return result.final_output
+        mark_template()
         return fallback
     except Exception as exc:
         logger.warning(
             "Weekly Coach Agent LLM call failed, returning deterministic coach output: %s", exc
         )
+        mark_template()
         return fallback

@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -214,6 +215,7 @@ export default function ValidationPage() {
         {/* Report Content */}
         {!isLoading && report && !isGenerating && (
           <div className="space-y-6">
+            <TemplateDraftNotice generatedBy={report.generated_by} onRegenerate={() => handleGenerate(true)} />
             {/* Executive Summary Card */}
             <div className="p-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">

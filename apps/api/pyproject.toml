@@ -64,4 +64,5 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "live: marks tests that require real API keys (deselect with '-m \"not live\"')",
+    "real_budget: runs the real daily-budget and kill-switch checks instead of the test stub",
 ]

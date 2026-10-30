@@ -20,6 +20,7 @@ from app.schemas.booking import (
     BookingUpdateRequest,
     SessionNotesCreateRequest,
 )
+from app.services.notification import notify
 
 
 def _build_booking_detail_response(booking: Booking) -> BookingDetailResponse:
@@ -149,6 +150,14 @@ async def create_booking(
             "amount_pkr": service.price_pkr,
             "status": "requested",
         },
+    )
+    await notify(
+        db,
+        service.mentor.user_id,
+        "booking",
+        "New session request",
+        f'{current_user.name} requested "{service.title}". Accept or decline it from your dashboard.',
+        link="/mentor",
     )
 
     await db.commit()
@@ -405,6 +414,7 @@ async def update_booking(
             before={"status": old_status},
             after={"status": booking.status},
         )
+        await _notify_status_change(db, booking, actor_id=current_user.id)
 
     if data.notes is not None:
         booking.notes = data.notes
@@ -505,10 +515,39 @@ async def add_session_notes(
         before={"status": old_status, "has_session_notes": bool(old_notes)},
         after={"status": booking.status, "has_session_notes": True},
     )
+    await _notify_status_change(db, booking, actor_id=current_user.id)
 
     await db.commit()
 
     return _build_booking_detail_response(booking)
+
+
+_STATUS_MESSAGES: dict[str, tuple[str, str]] = {
+    "accepted": ("Session accepted", 'Your mentor accepted "{title}".'),
+    "declined": (
+        "Session declined",
+        'Your mentor declined "{title}". Your demo payment hold was refunded.',
+    ),
+    "cancelled": ("Session cancelled", '"{title}" was cancelled.'),
+    "completed": (
+        "Session completed",
+        '"{title}" is complete. Your mentor\'s notes are ready, and you can leave a review.',
+    ),
+}
+
+
+async def _notify_status_change(db: AsyncSession, booking: Booking, actor_id: uuid.UUID) -> None:
+    """Tell the other participant (never the person who acted) about a booking status change."""
+    message = _STATUS_MESSAGES.get(booking.status)
+    if not message:
+        return
+    title = booking.service.title if booking.service else "Mentoring session"
+    mentor_user_id = booking.mentor.user_id if booking.mentor else None
+    recipients = {booking.entrepreneur_id, mentor_user_id} - {actor_id, None}
+    for user_id in recipients:
+        assert user_id is not None
+        link = "/mentor" if user_id == mentor_user_id else "/mentors/bookings"
+        await notify(db, user_id, "booking", message[0], message[1].format(title=title), link)
 
 
 async def add_booking_review(

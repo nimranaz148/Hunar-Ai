@@ -2,6 +2,7 @@ import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { NotificationBell } from "./NotificationBell";
 import { CommandSearch } from "./CommandSearch";
+import { DailyLimitBanner } from "@/components/agents/DailyLimitBanner";
 import type { UserRole } from "@/lib/permissions";
 
 export interface AppShellProps {
@@ -38,6 +39,8 @@ export function AppShell({ role, userName, pageTitle, onLogout, actions, childre
             </div>
           </header>
         </div>
+
+        <DailyLimitBanner />
 
         <main className="flex-1 px-[var(--layout-inset)] pb-24 pt-5 lg:pb-8">{children}</main>
       </div>

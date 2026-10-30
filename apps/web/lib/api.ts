@@ -22,6 +22,9 @@ OpenAPI.TOKEN = async () => {
   return "";
 };
 
+/** Fired on window when the API refuses a run because today's AI budget is used. */
+export const DAILY_LIMIT_EVENT = "hunar:daily-limit";
+
 /** Forget the signed-in user on this device. */
 export function clearSession(): void {
   localStorage.removeItem("access_token");
@@ -48,6 +51,18 @@ export function installSessionExpiryHandler(): void {
     const response = await originalFetch(input, init);
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const isApiCall = url.startsWith(`${API_URL}/api/`) && !url.includes("/api/v1/auth/");
+    if (response.status === 429 && isApiCall) {
+      // Daily AI budget used up: one banner in the shell instead of a raw error on each page.
+      response
+        .clone()
+        .json()
+        .then((body: { detail?: string }) => {
+          if (body?.detail?.includes("AI runs")) {
+            window.dispatchEvent(new CustomEvent(DAILY_LIMIT_EVENT, { detail: body.detail }));
+          }
+        })
+        .catch(() => undefined);
+    }
     if (response.status === 401 && isApiCall && !redirecting && !window.location.pathname.startsWith("/login")) {
       redirecting = true;
       clearSession();

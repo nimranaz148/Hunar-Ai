@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 from app.agents.tools import web_search_market
 from app.schemas.validation import CompetitorItem
 
@@ -192,6 +193,7 @@ async def run_validator_agent(
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
         logger.info("No GEMINI_API_KEY found; using rule-based validator fallback.")
+        mark_template()
         return _rule_based_fallback_validation(
             business_name=business_name,
             niche=niche,
@@ -229,6 +231,7 @@ async def run_validator_agent(
             return result.final_output
 
         logger.warning("Validator output was not ValidatorAgentResult; using rule fallback.")
+        mark_template()
         return _rule_based_fallback_validation(
             business_name=business_name,
             niche=niche,
@@ -239,6 +242,7 @@ async def run_validator_agent(
 
     except Exception as e:
         logger.error("Validator Agent failed (%s); using fallback.", e)
+        mark_template()
         return _rule_based_fallback_validation(
             business_name=business_name,
             niche=niche,

@@ -36,6 +36,9 @@ class ContentCalendar(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_content_calendars_business_id", "business_id", unique=True),
     )
 
+    # Outline author: "ai" or "template" (rule fallback); NULL before v3 (v3 P0.3)
+    generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
     business_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("businesses.id", ondelete="CASCADE"),
@@ -82,6 +85,9 @@ class ContentItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_content_items_calendar_id_day", "calendar_id", "day", unique=True),
         Index("ix_content_items_status", "status"),
     )
+
+    # Caption author: "ai" or "template" (rule fallback); NULL before v3 (v3 P0.3)
+    generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     calendar_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

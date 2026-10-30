@@ -14,6 +14,7 @@ from app.schemas.weekly_review import (
     ProposalDetailResponse,
     RejectProposalRequest,
 )
+from app.services.feature_flags import ensure_enabled
 from app.services.weekly_review import (
     approve_proposal,
     get_latest_weekly_review_proposal,
@@ -141,6 +142,7 @@ async def trigger_weekly_review(
     current_user: User = Depends(require_role("entrepreneur", "super_admin")),
 ) -> ProposalDetailResponse:
     """Analyze logged performance metrics and trigger Weekly Coach agent to draft Gate 3 proposals."""
+    await ensure_enabled(db, "weekly_coach_agent", "Weekly coaching")
     client_ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
     req_id = getattr(request.state, "request_id", None)

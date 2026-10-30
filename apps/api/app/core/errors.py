@@ -136,8 +136,33 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
 
 
+async def agent_limit_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Daily budget used (429) or kill switch on (503), as problem+json with a plain message."""
+    from app.agents.budget import DailyLimitReachedError
+
+    if isinstance(exc, DailyLimitReachedError):
+        http_exc = StarletteHTTPException(
+            status_code=429,
+            detail=str(exc),
+            headers={
+                "X-Daily-Limit": str(exc.limit),
+                "X-Limit-Resets-At": exc.resets_at.isoformat(),
+            },
+        )
+    else:
+        http_exc = StarletteHTTPException(
+            status_code=503, detail="AI agents are paused by the Hunar admin. Try again later."
+        )
+    return await http_exception_handler(request, http_exc)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register all RFC 7807 exception handlers on the FastAPI application."""
+    from app.agents.budget import DailyLimitReachedError
+    from app.agents.runner import KillSwitchActiveError
+
     app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(DailyLimitReachedError, agent_limit_exception_handler)
+    app.add_exception_handler(KillSwitchActiveError, agent_limit_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)

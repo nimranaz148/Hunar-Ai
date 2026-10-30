@@ -317,7 +317,10 @@ async def test_partial_calendar_only_fills_missing_days(
     mock_result = MagicMock()
     mock_result.scalars.return_value.all.return_value = existing
     mock_db.execute = AsyncMock(return_value=mock_result)
-    mock_db.add = MagicMock(side_effect=added.append)
+    # The agent run rows are added too; keep only the posts.
+    mock_db.add = MagicMock(
+        side_effect=lambda obj: added.append(obj) if isinstance(obj, ContentItem) else None
+    )
 
     items = await get_or_create_calendar_items(mock_db, sample_calendar, sample_business)
 

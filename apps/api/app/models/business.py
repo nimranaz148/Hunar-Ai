@@ -168,6 +168,8 @@ class ValidationReport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     demand_summary: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     pricing_insight: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     reasoning: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    # "ai" or "template" (rule fallback); NULL for records made before v3 (v3 P0.3)
+    generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     business: Mapped["Business"] = relationship("Business", back_populates="validation_report")
 

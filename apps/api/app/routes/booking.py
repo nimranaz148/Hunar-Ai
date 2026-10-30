@@ -26,6 +26,7 @@ from app.services.booking import (
     list_bookings,
     update_booking,
 )
+from app.services.feature_flags import require_feature
 
 bookings_router = APIRouter(
     prefix="/api/v1/bookings",
@@ -38,6 +39,7 @@ bookings_router = APIRouter(
     response_model=BookingDetailResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Book a mentor service (F-019)",
+    dependencies=[Depends(require_feature("mentor_marketplace", "Booking a mentor"))],
 )
 async def book_mentor_service(
     data: BookingCreateRequest,

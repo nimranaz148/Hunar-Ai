@@ -33,3 +33,8 @@ class MentorMatchItem(BaseModel):
 class MentorMatchResponse(BaseModel):
     source: Literal["ai", "rules"]
     items: list[MentorMatchItem]
+
+
+class AgentUsageResponse(BaseModel):
+    remaining: int = Field(description="AI runs she can still start today.")
+    limit: int = Field(description="AI runs per day (set by the Super Admin).")

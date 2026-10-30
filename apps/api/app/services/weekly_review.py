@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.runner import run_traced
 from app.agents.weekly_coach import run_weekly_coach_agent
 from app.core.audit import record_audit_log
 from app.models.business import Business
@@ -21,6 +22,7 @@ from app.schemas.weekly_review import (
     WeeklyReviewDiagnosis,
     WeeklyReviewProposalPayload,
 )
+from app.services.notification import notify
 
 logger = logging.getLogger(__name__)
 
@@ -163,12 +165,18 @@ async def trigger_weekly_coach_review(
         ]
 
     # 4. Run Weekly Coach agent
-    coach_output = await run_weekly_coach_agent(
-        business_name=biz.name,
-        niche=biz.niche,
-        city=biz.city,
-        diagnosis=diagnosis,
-        upcoming_items=upcoming_draft_items,
+    coach_output, _ = await run_traced(
+        db,
+        "weekly_review",
+        user.id,
+        business_id,
+        lambda: run_weekly_coach_agent(
+            business_name=biz.name,
+            niche=biz.niche,
+            city=biz.city,
+            diagnosis=diagnosis,
+            upcoming_items=upcoming_draft_items,
+        ),
     )
 
     payload_model = WeeklyReviewProposalPayload(
@@ -229,6 +237,14 @@ async def trigger_weekly_coach_review(
             "total_views": total_views,
             "total_revenue": total_revenue_pkr,
         },
+    )
+    await notify(
+        db,
+        biz.owner_id,
+        "gate",
+        "Your weekly review is ready",
+        "Your coach suggested changes to next week's posts. Approve or reject them.",
+        link="/metrics",
     )
 
     try:

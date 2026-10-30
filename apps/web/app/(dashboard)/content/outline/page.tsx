@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import { ConfidenceBadge } from "@/components/ui/ConfidenceBadge";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -320,6 +321,19 @@ export default function ContentOutlinePage() {
 
         {gateData && calendar && (
           <div className="space-y-8">
+            <TemplateDraftNotice
+              generatedBy={calendar.generated_by}
+              onRegenerate={
+                calendar.status === "approved" || !business?.id
+                  ? undefined
+                  : async () => {
+                      await ContentService.regenerateOutlineApiV1BusinessesBusinessIdContentOutlineRegeneratePost({
+                        businessId: business.id,
+                      });
+                      await loadData();
+                    }
+              }
+            />
             {/* Revision Banner if requested */}
             {calendar.status === "revision_requested" && calendar.revision_notes && (
               <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900">
