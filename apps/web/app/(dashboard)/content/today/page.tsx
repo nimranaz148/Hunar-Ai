@@ -1,5 +1,6 @@
 "use client";
 
+import { AiPostEditor } from "@/components/content/AiPostEditor";
 import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -269,6 +270,7 @@ export default function TodayPostPage() {
                     }
               }
             />
+            {business?.id && <AiPostEditor businessId={business.id} item={item} onSaved={setItem} />}
             {/* Posted Banner if already published */}
             {item.status === "posted" && (
               <div className="p-4 bg-[var(--color-success-subtle)] border border-[var(--color-success-border)] rounded-[var(--radius-lg)] flex items-center justify-between gap-4">

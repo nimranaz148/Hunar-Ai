@@ -2,9 +2,13 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { AcceptPostVersionRequest } from '../models/AcceptPostVersionRequest';
+import type { AiEditProposalResponse } from '../models/AiEditProposalResponse';
+import type { AiEditRequest } from '../models/AiEditRequest';
 import type { ContentCalendarResponse } from '../models/ContentCalendarResponse';
 import type { ContentCalendarViewResponse } from '../models/ContentCalendarViewResponse';
 import type { ContentItemResponse } from '../models/ContentItemResponse';
+import type { ContentItemVersionResponse } from '../models/ContentItemVersionResponse';
 import type { ContentOutlineActionResponse } from '../models/ContentOutlineActionResponse';
 import type { ContentOutlineGateResponse } from '../models/ContentOutlineGateResponse';
 import type { MarkPostAsPostedRequest } from '../models/MarkPostAsPostedRequest';
@@ -316,6 +320,115 @@ export class ContentService {
             path: {
                 'business_id': businessId,
                 'item_id': itemId,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Ask the AI to improve one post (returns a proposal, saves nothing)
+     * PostEditor + Content QA. Counts toward the daily AI limit.
+     * @returns AiEditProposalResponse Successful Response
+     * @throws ApiError
+     */
+    public static aiEditItemApiV1BusinessesBusinessIdContentItemsItemIdAiEditPost({
+        businessId,
+        itemId,
+        requestBody,
+    }: {
+        businessId: string,
+        itemId: string,
+        requestBody: AiEditRequest,
+    }): CancelablePromise<AiEditProposalResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/businesses/{business_id}/content/items/{item_id}/ai-edit',
+            path: {
+                'business_id': businessId,
+                'item_id': itemId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Accept a proposed or hand-edited version of a post
+     * Save the fields on the post and keep them as a restorable version.
+     * @returns ContentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static acceptItemVersionApiV1BusinessesBusinessIdContentItemsItemIdVersionsPost({
+        businessId,
+        itemId,
+        requestBody,
+    }: {
+        businessId: string,
+        itemId: string,
+        requestBody: AcceptPostVersionRequest,
+    }): CancelablePromise<ContentItemResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/businesses/{business_id}/content/items/{item_id}/versions',
+            path: {
+                'business_id': businessId,
+                'item_id': itemId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Version history of a post, newest first
+     * @returns ContentItemVersionResponse Successful Response
+     * @throws ApiError
+     */
+    public static listItemVersionsApiV1BusinessesBusinessIdContentItemsItemIdVersionsGet({
+        businessId,
+        itemId,
+    }: {
+        businessId: string,
+        itemId: string,
+    }): CancelablePromise<Array<ContentItemVersionResponse>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/businesses/{business_id}/content/items/{item_id}/versions',
+            path: {
+                'business_id': businessId,
+                'item_id': itemId,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Restore an older version of a post
+     * @returns ContentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static restoreItemVersionApiV1BusinessesBusinessIdContentItemsItemIdVersionsVersionIdRestorePost({
+        businessId,
+        itemId,
+        versionId,
+    }: {
+        businessId: string,
+        itemId: string,
+        versionId: string,
+    }): CancelablePromise<ContentItemResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/businesses/{business_id}/content/items/{item_id}/versions/{version_id}/restore',
+            path: {
+                'business_id': businessId,
+                'item_id': itemId,
+                'version_id': versionId,
             },
             errors: {
                 422: `Validation Error`,

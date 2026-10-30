@@ -11,7 +11,7 @@ from app.models.business import (
     Product,
     ValidationReport,
 )
-from app.models.content import ContentCalendar, ContentItem, ResearchReport
+from app.models.content import ContentCalendar, ContentItem, ContentItemVersion, ResearchReport
 from app.models.feature_flag import FeatureFlag
 from app.models.mentor import MentorAvailability, MentorProfile, MentorService
 from app.models.metrics import MetricsSnapshot
@@ -30,6 +30,7 @@ __all__ = [
     "Business",
     "ContentCalendar",
     "ContentItem",
+    "ContentItemVersion",
     "FeatureFlag",
     "LaunchPlan",
     "MentorAvailability",

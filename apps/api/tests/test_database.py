@@ -79,7 +79,7 @@ def test_alembic_migration_tree() -> None:
     alembic_cfg.set_main_option("script_location", str(base_dir / "migrations"))
     script = ScriptDirectory.from_config(alembic_cfg)
     head_rev = script.get_current_head()
-    assert head_rev == "0017_cost_inputs_amount_key"
+    assert head_rev == "0018_content_item_versions"
 
 
 def test_alembic_revision_ids_fit_version_column() -> None:

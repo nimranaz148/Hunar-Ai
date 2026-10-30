@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -141,3 +142,30 @@ class ResearchReport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     researched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     business: Mapped["Business"] = relationship("Business", lazy="select")
+
+
+class ContentItemVersion(Base, UUIDPrimaryKeyMixin):
+    """One accepted state of a post: AI edit, hand edit or restore (v3 P1.6). Append-only."""
+
+    __tablename__ = "content_item_versions"
+    __table_args__ = (
+        CheckConstraint(
+            "source IN ('user', 'ai', 'qa')", name="check_content_item_version_source"
+        ),
+        Index("ix_content_item_versions_item_created", "content_item_id", "created_at"),
+    )
+
+    content_item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_items.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    fields_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    source: Mapped[str] = mapped_column(String(10), nullable=False)
+    instruction: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

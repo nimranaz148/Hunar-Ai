@@ -1,5 +1,6 @@
 "use client";
 
+import { AiPostEditor } from "@/components/content/AiPostEditor";
 import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -293,6 +294,11 @@ export default function ContentItemEditorPage() {
                   }
             }
           />
+        )}
+
+        {item && business?.id && (
+          // Accepting or restoring reloads the page state so the form below shows the saved post.
+          <AiPostEditor businessId={business.id} item={item} onSaved={() => void loadItem()} />
         )}
 
         {item && (

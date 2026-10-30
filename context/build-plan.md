@@ -594,8 +594,8 @@ Each task: acceptance tests first (`/architect`), then build, then `bash scripts
 
 ## Phase V1 — AI post editor
 
-- [ ] 78 `content_item_versions`, `POST /content/items/{id}/ai-edit` proposal endpoint, `PostEditor` agent with Content QA pass and rule fallback, daily-limit count, trace and audit — v3 P1.2-P1.8
-- [ ] 79 "Ask AI to improve" box with chips, before/after diff, Accept / Reject / Edit then accept, version history drawer with Restore — v3 P1.1, P1.5, P1.6
+- [x] 78 `content_item_versions`, `POST /content/items/{id}/ai-edit` proposal endpoint, `PostEditor` agent with Content QA pass and rule fallback, daily-limit count, trace and audit — v3 P1.2-P1.8
+- [x] 79 "Ask AI to improve" box with chips, before/after diff, Accept / Reject / Edit then accept, version history drawer with Restore — v3 P1.1, P1.5, P1.6
 
 ## Phase V2 — Chat, admin inbox, legal
 

@@ -10,9 +10,13 @@ from app.auth.dependencies import get_current_user, require_role
 from app.core.database import get_db
 from app.models.user import User
 from app.schemas.content import (
+    AcceptPostVersionRequest,
+    AiEditProposalResponse,
+    AiEditRequest,
     ContentCalendarResponse,
     ContentCalendarViewResponse,
     ContentItemResponse,
+    ContentItemVersionResponse,
     ContentOutlineActionResponse,
     ContentOutlineGateResponse,
     MarkPostAsPostedRequest,
@@ -34,6 +38,12 @@ from app.services.content import (
     revise_content_outline,
     update_content_item,
     update_content_item_status,
+)
+from app.services.post_editor import (
+    accept_post_version,
+    list_post_versions,
+    propose_ai_edit,
+    restore_post_version,
 )
 
 router = APIRouter(
@@ -304,3 +314,68 @@ async def regenerate_item(
     return await regenerate_content_item(
         db=db, business_id=business_id, item_id=item_id, user=current_user, request_id=req_id
     )
+
+
+@router.post(
+    "/items/{item_id}/ai-edit",
+    response_model=AiEditProposalResponse,
+    summary="Ask the AI to improve one post (returns a proposal, saves nothing)",
+    status_code=status.HTTP_200_OK,
+)
+async def ai_edit_item(
+    business_id: uuid.UUID,
+    item_id: uuid.UUID,
+    payload: AiEditRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> AiEditProposalResponse:
+    """PostEditor + Content QA. Counts toward the daily AI limit."""
+    return await propose_ai_edit(db, business_id, item_id, current_user, payload)
+
+
+@router.post(
+    "/items/{item_id}/versions",
+    response_model=ContentItemResponse,
+    summary="Accept a proposed or hand-edited version of a post",
+    status_code=status.HTTP_200_OK,
+)
+async def accept_item_version(
+    business_id: uuid.UUID,
+    item_id: uuid.UUID,
+    payload: AcceptPostVersionRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ContentItemResponse:
+    """Save the fields on the post and keep them as a restorable version."""
+    return await accept_post_version(db, business_id, item_id, current_user, payload)
+
+
+@router.get(
+    "/items/{item_id}/versions",
+    response_model=list[ContentItemVersionResponse],
+    summary="Version history of a post, newest first",
+    status_code=status.HTTP_200_OK,
+)
+async def list_item_versions(
+    business_id: uuid.UUID,
+    item_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> list[ContentItemVersionResponse]:
+    return await list_post_versions(db, business_id, item_id, current_user)
+
+
+@router.post(
+    "/items/{item_id}/versions/{version_id}/restore",
+    response_model=ContentItemResponse,
+    summary="Restore an older version of a post",
+    status_code=status.HTTP_200_OK,
+)
+async def restore_item_version(
+    business_id: uuid.UUID,
+    item_id: uuid.UUID,
+    version_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ContentItemResponse:
+    return await restore_post_version(db, business_id, item_id, version_id, current_user)
