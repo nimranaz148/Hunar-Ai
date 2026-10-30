@@ -1,6 +1,6 @@
 """mentor_profiles_and_services
 
-Revision ID: 0009_mentor_profiles_and_services
+Revision ID: 0009_mentor_profiles_services
 Revises: 0008_content_items
 Create Date: 2026-10-05 19:10:00.000000
 
@@ -13,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "0009_mentor_profiles_and_services"
+revision: str = "0009_mentor_profiles_services"
 down_revision: str | None = "0008_content_items"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

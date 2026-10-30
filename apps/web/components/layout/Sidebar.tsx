@@ -131,6 +131,20 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
   }
 }
 
+/**
+ * The one nav item to highlight: the longest href that is the path or a parent of it.
+ * "/mentor" must not light up on "/mentor/earnings", which has its own item.
+ */
+export function getActiveHref(pathname: string | null, role: UserRole): string | null {
+  if (!pathname) return null;
+  let best: string | null = null;
+  for (const { href } of getNavItemsForRole(role)) {
+    const matches = pathname === href || pathname.startsWith(`${href}/`);
+    if (matches && (best === null || href.length > best.length)) best = href;
+  }
+  return best;
+}
+
 /** Flat list, kept for the mobile bottom nav and the command palette. */
 export function getNavItemsForRole(role: UserRole): NavItem[] {
   return getNavGroupsForRole(role).flatMap((g) => g.items);
@@ -162,6 +176,7 @@ function readStoredUserName(): string | null {
 export function Sidebar({ role, userName, onLogout, className }: SidebarProps) {
   const pathname = usePathname();
   const groups = getNavGroupsForRole(role);
+  const activeHref = getActiveHref(pathname, role);
   const roleLabel = (role ?? "entrepreneur").replace("_", " ");
   const storedName = React.useSyncExternalStore(subscribeToStorage, readStoredUserName, () => null);
   const displayName = userName || storedName || "User";
@@ -198,7 +213,7 @@ export function Sidebar({ role, userName, onLogout, className }: SidebarProps) {
             <p className="font-label px-3 pb-1.5 text-xs tracking-[0.14em] text-[var(--color-lilac)]">{g.label}</p>
             <ul className="space-y-0.5">
               {g.items.map((item) => {
-                const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                const isActive = item.href === activeHref;
                 return (
                   <li key={item.href}>
                     <Link

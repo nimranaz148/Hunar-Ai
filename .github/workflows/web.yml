@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 20
       - name: Verify
+        env:
+          # next.config.ts refuses to build without it; the value is only baked into the CI build.
+          NEXT_PUBLIC_API_URL: http://localhost:8000
         run: bash scripts/verify.sh --lane web
       - name: Security audit
         run: |

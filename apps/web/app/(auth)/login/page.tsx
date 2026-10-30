@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthService, ApiError } from "@/lib/api";
+import { AuthService, ApiError, safeNextPath } from "@/lib/api";
 import { loginSchema } from "@/lib/schemas/auth";
 import { FormField, Input } from "@/components/ui/FormField";
 import { AuthShell } from "@/components/layout/AuthShell";
@@ -70,10 +70,13 @@ function LoginForm() {
         document.cookie = `access_token=${response.access_token}; path=/; max-age=86400; SameSite=Lax`;
       }
 
-      // Role-based routing per PRD §14.2
+      // Back to the page her session expired on, else role-based routing per PRD §14.2
       const role = response.user.role;
+      const next = safeNextPath(searchParams.get("next"));
       if (response.user.force_password_change) {
         router.push("/change-password");
+      } else if (next) {
+        router.push(next);
       } else if (role === "super_admin") {
         router.push("/admin");
       } else if (role === "mentor") {

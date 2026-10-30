@@ -26,7 +26,7 @@ const barlow = Barlow({
 export const metadata: Metadata = {
   title: "Hunar — AI business partner for Pakistani women entrepreneurs",
   description:
-    "Plan, launch and grow your home business with AI agents that speak Roman Urdu, a 30-day content calendar, weekly coaching and verified mentors.",
+    "Plan, launch and grow your home business with AI agents that speak Roman Urdu, a 30-day content calendar, weekly coaching and mentors approved by Hunar.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

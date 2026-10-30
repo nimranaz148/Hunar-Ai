@@ -4,11 +4,8 @@
  */
 import { OpenAPI } from "@hunar/api-client";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== "undefined"
-    ? `${window.location.protocol}//${window.location.hostname}:8000`
-    : "http://localhost:8000");
+/** API origin. next.config.ts refuses to start without NEXT_PUBLIC_API_URL, so nothing is guessed here. */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 OpenAPI.BASE = API_URL;
 OpenAPI.WITH_CREDENTIALS = true;
@@ -24,5 +21,50 @@ OpenAPI.TOKEN = async () => {
   }
   return "";
 };
+
+/** Forget the signed-in user on this device. */
+export function clearSession(): void {
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("user");
+  document.cookie = "access_token=; path=/; max-age=0; SameSite=Lax";
+}
+
+/** Only same-site paths are allowed as a post-login target, so `next` cannot send her off-site. */
+export function safeNextPath(next: string | null): string | null {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+}
+
+/**
+ * An expired or revoked session answers 401 on any API call. Clear it once and send her to
+ * login, coming back to this page afterwards, instead of each page showing "Unauthorized".
+ * /auth/* is skipped: there a 401 means a wrong password, which the form itself reports.
+ */
+export function installSessionExpiryHandler(): void {
+  if (typeof window === "undefined" || (window as { __hunarAuthGuard?: boolean }).__hunarAuthGuard) return;
+  (window as { __hunarAuthGuard?: boolean }).__hunarAuthGuard = true;
+  const originalFetch = window.fetch.bind(window);
+  let redirecting = false;
+  window.fetch = async (input, init) => {
+    const response = await originalFetch(input, init);
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const isApiCall = url.startsWith(`${API_URL}/api/`) && !url.includes("/api/v1/auth/");
+    if (response.status === 401 && isApiCall && !redirecting && !window.location.pathname.startsWith("/login")) {
+      redirecting = true;
+      clearSession();
+      const here = window.location.pathname + window.location.search;
+      window.location.assign(`/login?next=${encodeURIComponent(here)}`);
+    }
+    return response;
+  };
+}
+
+installSessionExpiryHandler();
+
+/** Bearer token for raw fetch() calls (file downloads, streams) that bypass the generated client. */
+export function authHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const token = localStorage.getItem("access_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export * from "@hunar/api-client";

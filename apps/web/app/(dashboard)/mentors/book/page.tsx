@@ -179,7 +179,7 @@ function BookingFormContent() {
             <span className="font-semibold text-[var(--color-fg)]">{bookingSuccess.serviceTitle}</span>
           </div>
           <div className="flex justify-between items-center text-sm">
-            <span className="text-[var(--color-fg-subtle)]">Simulated Escrow</span>
+            <span className="text-[var(--color-fg-subtle)]">Demo payment</span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400">
               Rs {bookingSuccess.amountPkr.toLocaleString()} (Held)
             </span>
@@ -202,7 +202,7 @@ function BookingFormContent() {
             <br />
             2. They have 48 hours to accept and coordinate the live session.
             <br />
-            3. Your Rs {bookingSuccess.amountPkr.toLocaleString()} will remain safely in escrow until the session is completed.
+            3. Your Rs {bookingSuccess.amountPkr.toLocaleString()} is shown as a payment hold until the session is completed.
           </p>
         </div>
 
@@ -403,7 +403,7 @@ function BookingFormContent() {
                 </span>
               </div>
               <div className="flex justify-between items-center text-xs text-[var(--color-fg-subtle)]">
-                <span>Escrow Processing</span>
+                <span>Payment hold</span>
                 <span className="text-emerald-600 dark:text-emerald-400 font-medium">Free (Simulated)</span>
               </div>
               <hr className="border-[var(--color-border)]" />
@@ -419,10 +419,10 @@ function BookingFormContent() {
             <div className="p-4 rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border)] space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-fg)]">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Hunar Escrow Guarantee</span>
+                <span>Payment hold (demo)</span>
               </div>
               <p className="text-xs text-[var(--color-fg-subtle)] leading-relaxed">
-                Payment is held in simulated escrow and only transferred to the mentor once the session has taken place. Full refund if declined.
+                This is a demo payment. The amount is held and only released to the mentor once the session has taken place. Full refund if declined.
               </p>
             </div>
           </div>

@@ -82,7 +82,7 @@ export default function ChangePasswordPage() {
     <AppShell
       role="entrepreneur"
       userName="Ayesha Khan"
-      pageTitle="Change Password (F-039)"
+      pageTitle="Change Password"
     >
       <div className="max-w-md mx-auto p-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
         <div className="flex items-center gap-3 mb-5">

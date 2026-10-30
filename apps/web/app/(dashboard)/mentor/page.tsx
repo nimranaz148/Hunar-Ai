@@ -329,7 +329,7 @@ export default function MentorDashboardPage() {
                       {formatPKR(dashboard.total_earnings_pkr)}
                     </div>
                     <div className="flex items-center justify-between mt-1">
-                      <span className="text-xs text-muted-foreground">Released escrow payouts</span>
+                      <span className="text-xs text-muted-foreground">Released payouts</span>
                       <span className="text-xs font-medium text-emerald-600 group-hover:underline flex items-center gap-0.5">
                         Breakdown <ChevronRight className="w-3 h-3" />
                       </span>
@@ -379,7 +379,7 @@ export default function MentorDashboardPage() {
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground hidden sm:inline">
-                    Accepting locks session; declining releases held escrow
+                    Accepting locks session; declining refunds the payment hold
                   </span>
                 </div>
 
@@ -446,7 +446,7 @@ export default function MentorDashboardPage() {
                             <span>•</span>
                             <span className="flex items-center gap-1 text-emerald-700 font-medium">
                               <ShieldCheck className="w-3.5 h-3.5" />
-                              Escrow Held
+                              Payment Held
                             </span>
                           </div>
 
@@ -578,7 +578,7 @@ export default function MentorDashboardPage() {
                               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-2xs cursor-pointer"
                             >
                               <FileText className="w-3.5 h-3.5" />
-                              Record Session Notes (F-027)
+                              Record Session Notes
                             </button>
                           </div>
                         </div>
@@ -693,7 +693,7 @@ export default function MentorDashboardPage() {
                   Service: <strong className="text-foreground">{decliningSession.service_title}</strong>
                 </div>
                 <div className="pt-1 text-emerald-700 font-medium">
-                  Escrow Guarantee: The held amount of {formatPKR(decliningSession.amount_pkr)} will be automatically refunded to the mentee.
+                  Payment hold: The held amount of {formatPKR(decliningSession.amount_pkr)} will be automatically refunded to the mentee.
                 </div>
               </div>
 
@@ -732,7 +732,7 @@ export default function MentorDashboardPage() {
           booking={selectedNotesBooking}
           onClose={() => setSelectedNotesBooking(null)}
           onSuccess={() => {
-            setActionSuccess("Session notes saved successfully! Session marked completed and simulated escrow payout released.");
+            setActionSuccess("Session notes saved successfully! Session marked completed and demo payout released.");
             refreshDashboard();
             setSelectedNotesBooking(null);
           }}

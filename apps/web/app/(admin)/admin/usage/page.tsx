@@ -137,7 +137,7 @@ export default function UsageStatsPage() {
               </h2>
             </div>
             <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-              Real-time active users, 24-hour agent activity, latency breakdowns, and user activity leaderboard (PRD F-037 / D-004).
+              Real-time active users, 24-hour agent activity, latency breakdowns, and user activity leaderboard.
             </p>
           </div>
 

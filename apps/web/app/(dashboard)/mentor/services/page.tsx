@@ -598,7 +598,7 @@ export default function MentorServicesPage() {
                       className="w-full px-3.5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-fg)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
                     />
                     <p className="text-2xs text-[var(--color-fg-subtle)] mt-1">
-                      Protected via simulated escrow checkout.
+                      Demo payment, held until the session is done.
                     </p>
                   </div>
 

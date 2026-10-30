@@ -120,7 +120,7 @@ export default function ValidationPage() {
     <AppShell
       role="entrepreneur"
       userName={business?.name || "Entrepreneur"}
-      pageTitle="Market Validation Report (F-006)"
+      pageTitle="Market Validation Report"
       actions={
         business && (
           <button
@@ -146,7 +146,7 @@ export default function ValidationPage() {
               <span>Business Profile</span>
             </Link>
             <span>/</span>
-            <span className="font-medium text-[var(--color-fg)]">Validation Report (F-006)</span>
+            <span className="font-medium text-[var(--color-fg)]">Validation Report</span>
           </div>
 
           <Link
@@ -269,7 +269,7 @@ export default function ValidationPage() {
             <div className="p-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs">
               <div className="flex items-center gap-2 text-base font-bold text-[var(--color-fg)] mb-2">
                 <Lightbulb className="w-5 h-5 text-[var(--color-accent)]" />
-                <span>How to Stand Out & Win Customers (PRD §36.12)</span>
+                <span>How to Stand Out & Win Customers</span>
               </div>
               <p className="text-xs text-[var(--color-fg-muted)] mb-4">
                 Recommended strategic levers tailored to exploit competitor vulnerabilities in your area:
@@ -381,14 +381,14 @@ export default function ValidationPage() {
                 href="/products"
                 className="px-4 py-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] text-sm font-medium text-[var(--color-fg)] hover:bg-[var(--color-surface-sunken)] transition-colors"
               >
-                ← Back to Products (F-005)
+                ← Back to Products
               </Link>
 
               <Link
                 href="/pricing"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-sm)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] text-sm font-medium hover:bg-[var(--color-accent-hover)] transition-colors shadow-sm"
               >
-                <span>Proceed to Pricing & Break-even (F-007)</span>
+                <span>Proceed to Pricing & Break-even</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

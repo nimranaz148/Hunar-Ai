@@ -105,7 +105,7 @@ export function SessionNotesModal({
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-primary font-semibold text-xs uppercase tracking-wider">
               <FileText className="w-4 h-4" />
-              <span>Session Notes (F-027)</span>
+              <span>Session Notes</span>
             </div>
             <h2
               id="session-notes-modal-title"
@@ -144,7 +144,7 @@ export function SessionNotesModal({
 
           <div className="sm:text-right border-t sm:border-t-0 sm:border-l border-border/60 pt-2 sm:pt-0 sm:pl-3 space-y-0.5">
             <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-              Escrow Payout
+              Payout
             </span>
             <span className="font-bold text-emerald-600 text-sm block">
               {formatPKR(booking.amount_pkr)}
@@ -197,7 +197,7 @@ export function SessionNotesModal({
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div className="space-y-0.5 leading-relaxed">
               <span className="font-semibold block">
-                Automated Escrow Protocol (PRD §10 W-005):
+                Demo payment:
               </span>
               <span>
                 Saving these notes transitions this booking to{" "}
@@ -206,7 +206,7 @@ export function SessionNotesModal({
                 <span className="font-semibold text-emerald-700">
                   {formatPKR(booking.amount_pkr)}
                 </span>{" "}
-                from escrow to your released balance.
+                from the payment hold to your released balance.
               </span>
             </div>
           </div>
@@ -241,12 +241,12 @@ export function SessionNotesModal({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Saving Notes & Releasing Escrow...
+                  Saving notes and releasing payment...
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Complete Session & Release Escrow
+                  Complete Session & Release Payment
                 </>
               )}
             </button>

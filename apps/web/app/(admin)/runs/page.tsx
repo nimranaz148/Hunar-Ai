@@ -146,7 +146,7 @@ export default function AgentRunExplorerPage() {
     <AppShell
       role="super_admin"
       userName="Super Admin"
-      pageTitle="Agent Run Explorer (F-033)"
+      pageTitle="Agent Run Explorer"
     >
       <div className="space-y-4">
         {/* Filters */}

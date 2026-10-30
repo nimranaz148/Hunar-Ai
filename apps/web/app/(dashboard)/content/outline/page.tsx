@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfidenceBadge } from "@/components/ui/ConfidenceBadge";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -249,7 +250,7 @@ export default function ContentOutlinePage() {
               )}
             </div>
             <p className="text-neutral-600 text-sm mt-1">
-              Human Gate 2 (F-010): Review your strategic brand pillars, weekly themes, and 30-day posting blueprint before captions are written.
+              Human Gate 2: Review your strategic brand pillars, weekly themes, and 30-day posting blueprint before captions are written.
             </p>
           </div>
 
@@ -349,10 +350,7 @@ export default function ContentOutlinePage() {
                     </h2>
                   </div>
                   {research && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      <Sparkles className="w-3 h-3" />
-                      {Math.round(research.confidence * 100)}% Market Fit Confidence
-                    </span>
+                    <ConfidenceBadge score={research.confidence} />
                   )}
                 </div>
 

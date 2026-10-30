@@ -10,7 +10,7 @@ import { Ticker } from "./Ticker";
 const stickers = [
   { text: "Roman Urdu AI", className: "left-[26%] top-[8%]", rotate: -6 },
   { text: "30-day content calendar", className: "right-[24%] top-[2%]", rotate: 5 },
-  { text: "Verified mentors", className: "left-[30%] top-[52%]", rotate: 4 },
+  { text: "Admin-approved mentors", className: "left-[30%] top-[52%]", rotate: 4 },
   { text: "You approve every plan", className: "right-[28%] top-[58%]", rotate: -4 },
 ];
 
@@ -77,7 +77,7 @@ export function Hero() {
 
       <div className="relative mx-auto mt-4 grid w-full max-w-[100rem] flex-1 items-end gap-6 px-5 md:mt-0 md:grid-cols-[1fr_auto_1fr] md:px-10">
         <p className="hero-sub relative z-10 max-w-xs text-lg font-medium leading-snug md:mb-24 md:text-xl">
-          AI agents that plan, price and post with you in Roman Urdu, and verified mentors who pick up
+          AI agents that plan, price and post with you in Roman Urdu, and admin-approved mentors who pick up
           where the AI stops.
         </p>
 
@@ -110,7 +110,7 @@ export function Hero() {
         items={[
           "Roman Urdu AI",
           "30-day content calendar",
-          "Verified mentors",
+          "Admin-approved mentors",
           "Paid only when the session is done",
           "You approve every plan",
           "Weekly AI coaching",

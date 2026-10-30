@@ -82,6 +82,21 @@ def test_alembic_migration_tree() -> None:
     assert head_rev == "0015_notifications_table"
 
 
+def test_alembic_revision_ids_fit_version_column() -> None:
+    """alembic_version.version_num is VARCHAR(32): a longer ID breaks a fresh migrate."""
+    from pathlib import Path
+
+    base_dir = Path(__file__).resolve().parent.parent
+    alembic_cfg = Config(str(base_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(base_dir / "migrations"))
+    too_long = [
+        rev.revision
+        for rev in ScriptDirectory.from_config(alembic_cfg).walk_revisions()
+        if len(rev.revision) > 32
+    ]
+    assert too_long == []
+
+
 def test_database_url_normalization() -> None:
     """Verify settings properties produce valid async and sync URLs."""
     assert "+asyncpg" in settings.async_database_url

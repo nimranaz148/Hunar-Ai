@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { formatDateTime } from "@/lib/format";
-import { AdminService, ApiError } from "@/lib/api";
+import { AdminService, API_URL, ApiError, authHeaders } from "@/lib/api";
 import { Download, Filter } from "lucide-react";
 
 interface AuditRow {
@@ -25,6 +25,7 @@ export default function AuditLogViewerPage() {
 
   const [actionFilter, setActionFilter] = useState<string>("");
   const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const triggerRefresh = () => setRefreshKey((k) => k + 1);
@@ -45,43 +46,13 @@ export default function AuditLogViewerPage() {
       })
       .catch((err: unknown) => {
         if (!ignore) {
-          if (err instanceof ApiError) {
-            setError(err.message || "Failed to load audit logs");
-          } else {
-            // Mock fallback for presentation
-            setLogs([
-              {
-                id: 101,
-                created_at: "2026-09-30T22:30:00Z",
-                actor_id: "usr-admin-1",
-                action: "auth.login.success",
-                target_type: "user",
-                target_id: "usr-admin-1",
-                ip_address: "127.0.0.1",
-                meta: { role: "super_admin" },
-              },
-              {
-                id: 102,
-                created_at: "2026-09-30T22:35:00Z",
-                actor_id: "usr-admin-1",
-                action: "user.created",
-                target_type: "user",
-                target_id: "usr-ent-42",
-                ip_address: "127.0.0.1",
-                meta: { role: "entrepreneur" },
-              },
-              {
-                id: 103,
-                created_at: "2026-09-30T22:40:00Z",
-                actor_id: "usr-ent-42",
-                action: "auth.password.changed",
-                target_type: "user",
-                target_id: "usr-ent-42",
-                ip_address: "127.0.0.1",
-                meta: {},
-              },
-            ]);
-          }
+          // Never show sample rows: an audit log that may be fake is worse than none.
+          setLogs([]);
+          setError(
+            err instanceof ApiError && err.message
+              ? err.message
+              : "Could not reach the server to load the audit log.",
+          );
           setIsLoading(false);
         }
       });
@@ -93,12 +64,15 @@ export default function AuditLogViewerPage() {
 
   const handleExportCSV = async () => {
     setIsExporting(true);
+    setExportError(null);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const res = await fetch(`${apiUrl}/api/v1/admin/audit/export`, {
+      // The server builds the file; exporting what is on screen could export stale or partial rows.
+      const query = actionFilter ? `?action=${encodeURIComponent(actionFilter)}` : "";
+      const res = await fetch(`${API_URL}/api/v1/admin/audit/export${query}`, {
         credentials: "include",
+        headers: authHeaders(),
       });
-      if (!res.ok) throw new Error("Export failed");
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -107,22 +81,9 @@ export default function AuditLogViewerPage() {
       document.body.appendChild(a);
       a.click();
       a.remove();
+      window.URL.revokeObjectURL(url);
     } catch {
-      // Fallback CSV download
-      const csvContent =
-        "id,created_at,actor_id,action,target_type,target_id,ip_address\n" +
-        logs
-          .map(
-            (l) =>
-              `${l.id},${l.created_at},${l.actor_id || ""},${l.action},${l.target_type || ""},${l.target_id || ""},${l.ip_address || ""}`
-          )
-          .join("\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "audit-logs.csv";
-      a.click();
+      setExportError("Export failed. Nothing was downloaded. Check your connection and try again.");
     } finally {
       setIsExporting(false);
     }
@@ -170,7 +131,7 @@ export default function AuditLogViewerPage() {
       header: "IP Address",
       render: (log) => (
         <span className="font-mono text-xs text-[var(--color-fg-subtle)]">
-          {log.ip_address || "127.0.0.1"}
+          {log.ip_address || "-"}
         </span>
       ),
     },
@@ -180,7 +141,7 @@ export default function AuditLogViewerPage() {
     <AppShell
       role="super_admin"
       userName="Super Admin"
-      pageTitle="Audit Log Viewer (F-032)"
+      pageTitle="Audit Log"
       actions={
         <button
           type="button"
@@ -194,6 +155,11 @@ export default function AuditLogViewerPage() {
       }
     >
       <div className="space-y-4">
+        {exportError && (
+          <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--color-danger)] bg-[var(--color-danger-subtle)] px-4 py-3 text-sm text-[var(--color-danger)]">
+            {exportError}
+          </p>
+        )}
         {/* Filter bar */}
         <div className="p-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-between gap-3 shadow-[var(--shadow-sm)]">
           <div className="flex items-center gap-2">

@@ -236,7 +236,7 @@ export default function ContentCalendarPage() {
                 Phase 2 · Content Engine
               </span>
               <span className="text-xs text-[var(--color-fg-muted)]">
-                F-011 Month View
+                Month View
               </span>
             </div>
             <h1 className="text-2xl font-bold text-[var(--color-fg)] mt-1 tracking-tight flex items-center gap-2">

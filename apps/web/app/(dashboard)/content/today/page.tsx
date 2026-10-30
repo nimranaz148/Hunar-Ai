@@ -169,7 +169,7 @@ export default function TodayPostPage() {
                 Daily Posting Workflow
               </span>
               <span className="text-xs text-[var(--color-fg-muted)]">
-                F-013 Today View
+                Today View
               </span>
             </div>
             <h1 className="text-2xl font-bold text-[var(--color-fg)] mt-1 tracking-tight flex items-center gap-2">

@@ -130,7 +130,7 @@ export function ReviewModal({
                 Rate & Review Session
               </h3>
               <p className="text-xs text-[var(--color-fg-muted)]">
-                F-041 Post-Session Review
+                Post-Session Review
               </p>
             </div>
           </div>
@@ -250,7 +250,7 @@ export function ReviewModal({
           <div className="p-2.5 rounded-[var(--radius-md)] bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>
-              Your feedback is verified and helps prospective Pakistani women entrepreneurs find the right mentors.
+              Only booked mentees can review, and your feedback helps prospective Pakistani women entrepreneurs find the right mentors.
             </span>
           </div>
 

@@ -6,14 +6,14 @@ export default function AdminDashboardPage() {
   const cards = [
     {
       title: "Cohort Monitoring",
-      description: "Monitor incubator cohort batches, conversion funnels (signed up → plan → post → order), and identify stalled businesses (F-028, D-003).",
+      description: "Monitor incubator cohort batches, conversion funnels (signed up → plan → post → order), and identify stalled businesses.",
       href: "/admin/cohort",
       icon: <TrendingUp className="w-6 h-6 text-[var(--color-accent)]" />,
       action: "View Funnel & Cohorts",
     },
     {
       title: "Mentor Approvals",
-      description: "Review pending mentor registrations, verify credentials and niches, and approve or decline applications (W-006).",
+      description: "Review pending mentor registrations, verify credentials and niches, and approve or decline applications.",
       href: "/admin/mentors",
       icon: <UserCheck className="w-6 h-6 text-[var(--color-success)]" />,
       action: "Review Applications",

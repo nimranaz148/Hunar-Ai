@@ -117,7 +117,7 @@ describe("ContentOutlinePage Component (F-010 - Gate 2 Approval)", () => {
 
     // Check Pillars and Rationale
     expect(screen.getByText("Why This Strategy Fits Your Market")).toBeInTheDocument();
-    expect(screen.getByText("88% Market Fit Confidence")).toBeInTheDocument();
+    expect(screen.getByText("Confidence: 88% (high)")).toBeInTheDocument();
     expect(screen.getByText("Personalized handwritten notes with every box")).toBeInTheDocument();
     expect(screen.getByText("Brand Story & Heritage")).toBeInTheDocument();
 

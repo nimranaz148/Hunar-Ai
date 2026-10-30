@@ -175,7 +175,7 @@ export default function MentorApprovalsPage() {
                 Pending Mentor Applications
               </h2>
               <p className="text-sm text-[var(--color-fg-muted)] mt-1">
-                Review and approve expert mentors to unlock their public profile and pro panel (W-006).
+                Review and approve expert mentors to unlock their public profile and pro panel.
               </p>
             </div>
             <div className="flex items-center gap-3">

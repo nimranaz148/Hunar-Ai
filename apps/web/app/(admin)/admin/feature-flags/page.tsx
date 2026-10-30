@@ -120,7 +120,7 @@ export default function FeatureFlagsPage() {
     <AppShell
       role="super_admin"
       userName="Super Admin"
-      pageTitle="Feature Flags (F-036)"
+      pageTitle="Feature Flags"
       actions={
         <button
           onClick={handleRefresh}
@@ -374,7 +374,7 @@ export default function FeatureFlagsPage() {
           <Info className="w-5 h-5 text-[var(--color-accent)] flex-shrink-0 mt-0.5" />
           <div className="text-xs text-[var(--color-fg-muted)] space-y-1">
             <p className="font-semibold text-[var(--color-fg)]">
-              Operational Safety Guidelines (PRD §14.1)
+              Operational Safety Guidelines
             </p>
             <p>
               Disabling core capabilities like <code>weekly_coach_agent</code> or <code>mentor_marketplace</code> will immediately prevent client requests from triggering those workflows. All changes are logged to the append-only audit trail with the administrator identity and timestamp.

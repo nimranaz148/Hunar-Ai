@@ -95,7 +95,7 @@ export default function SystemSettingsPage() {
       <AppShell
         role="super_admin"
         userName="Super Admin"
-        pageTitle="System Settings (F-035)"
+        pageTitle="System Settings"
       >
         <LoadingState message="Loading system configuration..." />
       </AppShell>
@@ -106,7 +106,7 @@ export default function SystemSettingsPage() {
     <AppShell
       role="super_admin"
       userName="Super Admin"
-      pageTitle="System Settings (F-035)"
+      pageTitle="System Settings"
     >
       <div className="max-w-[var(--layout-form-max)] space-y-6">
         {/* Kill Switch Card */}
@@ -130,7 +130,7 @@ export default function SystemSettingsPage() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-[var(--color-fg)]">
-                  Emergency AI Kill Switch (PRD §36.18)
+                  Emergency AI Kill Switch
                 </h3>
                 <p className="text-xs text-[var(--color-fg-muted)] mt-1 max-w-xl">
                   Immediately halts all active and queued agent runs across the platform. Use

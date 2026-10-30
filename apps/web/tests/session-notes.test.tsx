@@ -67,7 +67,7 @@ describe("SessionNotesModal (Task 43 / F-027)", () => {
     expect(screen.getByText("Amina Khan")).toBeInTheDocument();
     expect(screen.getByText("Handmade Cost & Pricing Strategy")).toBeInTheDocument();
     expect(screen.getAllByText("PKR 4,000").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Automated Escrow Protocol/i)).toBeInTheDocument();
+    expect(screen.getByText(/Demo payment:/i)).toBeInTheDocument();
   });
 
   it("disables submit button when note text is under 10 characters", () => {

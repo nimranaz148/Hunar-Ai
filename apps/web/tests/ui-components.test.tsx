@@ -173,3 +173,13 @@ describe("AppShell Component", () => {
     expect(screen.getAllByText("Agent Explorer")[0]).toBeInTheDocument();
   });
 });
+
+describe("Sidebar active item (v3 P0.9)", () => {
+  it("highlights only the most specific matching item", async () => {
+    const { getActiveHref } = await import("@/components/layout/Sidebar");
+    expect(getActiveHref("/mentor/earnings", "mentor")).toBe("/mentor/earnings");
+    expect(getActiveHref("/mentor", "mentor")).toBe("/mentor");
+    expect(getActiveHref("/mentor/mentees/abc", "mentor")).toBe("/mentor/mentees");
+    expect(getActiveHref("/admin/cohort/stalled", "super_admin")).toBe("/admin/cohort");
+  });
+});

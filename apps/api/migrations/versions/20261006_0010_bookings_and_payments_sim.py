@@ -1,7 +1,7 @@
 """bookings_and_payments_sim
 
 Revision ID: 0010_bookings_and_payments_sim
-Revises: 0009_mentor_profiles_and_services
+Revises: 0009_mentor_profiles_services
 Create Date: 2026-10-06 01:45:00.000000
 
 """
@@ -14,7 +14,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "0010_bookings_and_payments_sim"
-down_revision: str | None = "0009_mentor_profiles_and_services"
+down_revision: str | None = "0009_mentor_profiles_services"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

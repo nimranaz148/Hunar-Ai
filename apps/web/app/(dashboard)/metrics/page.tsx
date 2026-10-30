@@ -476,7 +476,7 @@ export default function PerformanceMetricsPage() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                Performance Analytics (F-015)
+                Performance Analytics
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
                 Phase 4
@@ -550,7 +550,7 @@ export default function PerformanceMetricsPage() {
                 <p className="text-xs text-[var(--color-fg-muted)] mt-0.5 leading-relaxed">
                   {isThresholdMet
                     ? `You have logged ${daysLogged} days of performance data. Weekly Coach (Human Gate 3) can now analyze engagement and recommend adjustments.`
-                    : `PRD §10 W-004 requires at least 3 distinct days of metrics (${daysLogged}/3 completed) before the Weekly Coach can formulate content & pricing strategies.`}
+                    : `The Weekly Coach needs at least 3 different days of metrics (${daysLogged}/3 done) before it can suggest content and pricing changes.`}
                 </p>
               </div>
             </div>
@@ -695,7 +695,7 @@ export default function PerformanceMetricsPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                    Analytics &amp; Trends (F-016)
+                    Analytics &amp; Trends
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/20">
                     Phase 4

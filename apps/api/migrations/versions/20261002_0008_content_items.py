@@ -1,7 +1,7 @@
 """content_items
 
 Revision ID: 0008_content_items
-Revises: 0007_content_calendars_and_research
+Revises: 0007_content_calendars_research
 Create Date: 2026-10-02 20:15:00.000000
 
 """
@@ -14,7 +14,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "0008_content_items"
-down_revision: str | None = "0007_content_calendars_and_research"
+down_revision: str | None = "0007_content_calendars_research"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

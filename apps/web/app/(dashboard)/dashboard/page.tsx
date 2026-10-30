@@ -165,7 +165,7 @@ export default function EntrepreneurDashboardPage() {
         {/* Greeting banner */}
         <section className="on-dark relative overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-magenta)] px-6 py-8 text-[var(--color-cream)] md:px-10 md:py-10">
           <div className="relative z-10 max-w-3xl">
-            <p className="font-label text-sm">Home dashboard · D-001 Overview</p>
+            <p className="font-label text-sm">Home dashboard</p>
             <h1 className="font-display mt-2 text-[clamp(2.4rem,5.4vw,5rem)] leading-[0.92]">
               Khush Amdeed, {business?.name || "Entrepreneur"}!
             </h1>

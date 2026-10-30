@@ -204,7 +204,7 @@ export default function NotificationsInboxPage() {
               </h2>
             </div>
             <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-              Real-time in-app updates, agent completions, session bookings, and system alerts (PRD F-038).
+              Real-time in-app updates, agent completions, session bookings, and system alerts.
             </p>
           </div>
 

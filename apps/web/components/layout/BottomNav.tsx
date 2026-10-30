@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { getNavItemsForRole } from "./Sidebar";
+import { getActiveHref, getNavItemsForRole } from "./Sidebar";
 import type { UserRole } from "@/lib/permissions";
 
 export interface BottomNavProps {
@@ -16,6 +16,7 @@ export function BottomNav({ role, className }: BottomNavProps) {
   const pathname = usePathname();
   // Top five destinations; everything else is reachable through search.
   const navItems = getNavItemsForRole(role).slice(0, 5);
+  const activeHref = getActiveHref(pathname, role);
 
   return (
     <nav
@@ -26,7 +27,7 @@ export function BottomNav({ role, className }: BottomNavProps) {
       )}
     >
       {navItems.map((item) => {
-        const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+        const isActive = item.href === activeHref;
         return (
           <Link
             key={item.href}

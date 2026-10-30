@@ -209,7 +209,7 @@ export default function MyBookingsPage() {
         setSelectedBooking(updated);
       }
 
-      setToastMessage("Booking successfully cancelled. Simulated escrow payment has been refunded.");
+      setToastMessage("Booking successfully cancelled. The demo payment hold has been refunded.");
       setTimeout(() => setToastMessage(null), 5000);
       setBookingToCancel(null);
     } catch (err: unknown) {
@@ -291,7 +291,7 @@ export default function MyBookingsPage() {
         return (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
             <ShieldCheck className="w-3 h-3 text-amber-600" />
-            Escrow Held
+            Payment Held
           </span>
         );
       case "released":
@@ -305,7 +305,7 @@ export default function MyBookingsPage() {
         return (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 bg-zinc-500/10 px-2 py-0.5 rounded border border-zinc-500/20">
             <ShieldCheck className="w-3 h-3 text-zinc-500" />
-            Escrow Refunded
+            Payment Refunded
           </span>
         );
       default:
@@ -356,7 +356,7 @@ export default function MyBookingsPage() {
               My Mentorship Bookings
             </h1>
             <p className="text-sm text-[var(--color-fg-muted)] mt-1">
-              Review your scheduled 1-on-1 sessions, track mentor responses, and monitor simulated escrow protection.
+              Review your scheduled 1-on-1 sessions, track mentor responses, and track each demo payment hold.
             </p>
           </div>
 
@@ -466,7 +466,7 @@ export default function MyBookingsPage() {
             </h3>
             <p className="text-sm text-[var(--color-fg-muted)] max-w-md mx-auto">
               {activeTab === "all"
-                ? "You haven't requested any mentor sessions yet. Browse our verified Pakistani advisors and book customized strategic guidance."
+                ? "You haven't requested any mentor sessions yet. Browse mentors approved by Hunar admin and book customized strategic guidance."
                 : `There are currently no bookings matching the "${activeTab}" status.`}
             </p>
             <div className="pt-2">
@@ -558,7 +558,7 @@ export default function MyBookingsPage() {
                       </div>
 
                       <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--color-border)]/50">
-                        <span className="text-[var(--color-fg-muted)]">Escrow:</span>
+                        <span className="text-[var(--color-fg-muted)]">Payment:</span>
                         {getEscrowBadge(booking.payment_status)}
                       </div>
                     </div>
@@ -689,7 +689,7 @@ export default function MyBookingsPage() {
                             {selectedBooking.mentor_name}
                           </h3>
                           <span className="text-xs text-[var(--color-fg-muted)] block">
-                            Verified Pakistani Industry Mentor
+                            Approved by Hunar admin
                           </span>
                         </div>
                       </div>
@@ -862,9 +862,9 @@ export default function MyBookingsPage() {
               </div>
 
               <div className="bg-[var(--color-surface-hover)] rounded-[var(--radius-md)] p-3 text-xs text-[var(--color-fg-muted)] space-y-1">
-                <p className="font-semibold text-[var(--color-fg)]">Escrow Guarantee:</p>
+                <p className="font-semibold text-[var(--color-fg)]">Payment hold:</p>
                 <p>
-                  Your simulated escrow deposit of{" "}
+                  Your demo payment hold of{" "}
                   <strong>Rs {bookingToCancel.amount_pkr.toLocaleString()}</strong> will be
                   immediately refunded to your balance.
                 </p>

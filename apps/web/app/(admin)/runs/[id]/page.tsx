@@ -129,7 +129,7 @@ export default function AgentRunDetailPage({
     <AppShell
       role="super_admin"
       userName="Super Admin"
-      pageTitle="Agent Run Detail (F-034)"
+      pageTitle="Agent Run Detail"
       actions={
         <Link
           href="/admin/runs"

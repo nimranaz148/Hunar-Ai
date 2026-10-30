@@ -262,7 +262,7 @@ export default function UserManagementPage() {
     <AppShell
       role="super_admin"
       userName="Super Admin"
-      pageTitle="User Management (F-031)"
+      pageTitle="User Management"
       actions={
         <button
           type="button"

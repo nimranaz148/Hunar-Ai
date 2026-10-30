@@ -87,7 +87,7 @@ describe("StalledBusinessesPage (Task 52 / F-029)", () => {
       expect(screen.queryByLabelText("Loading stalled businesses")).not.toBeInTheDocument();
     });
 
-    expect(screen.getByText("Stalled Businesses Directory (F-029)")).toBeInTheDocument();
+    expect(screen.getByText("Stalled Businesses Directory")).toBeInTheDocument();
     expect(screen.getByText("Back to Cohort Dashboard")).toBeInTheDocument();
 
     // Summary stat values

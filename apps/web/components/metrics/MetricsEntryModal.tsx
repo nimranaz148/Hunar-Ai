@@ -157,7 +157,7 @@ export function MetricsEntryModal({
                 Log Performance Metrics
               </h3>
               <p className="text-xs text-[var(--color-fg-muted)]">
-                F-015 Manual Marketing &amp; Sales Snapshot
+                Manual Marketing &amp; Sales Snapshot
               </p>
             </div>
           </div>

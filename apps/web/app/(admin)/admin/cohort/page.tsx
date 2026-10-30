@@ -77,7 +77,7 @@ export default function CohortDashboardPage() {
               Cohort Progression & Oversight
             </h2>
             <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-              Real-time conversion funnel, activity drop-offs, and early warning stalled detection (PRD D-003).
+              Real-time conversion funnel, activity drop-offs, and early warning stalled detection.
             </p>
           </div>
 
@@ -251,7 +251,7 @@ export default function CohortDashboardPage() {
                     Active Approved Mentors
                   </div>
                   <div className="text-lg font-bold text-[var(--color-fg)]">
-                    {data.kpis.active_mentors} Verified Mentors
+                    {data.kpis.active_mentors} Approved Mentors
                   </div>
                 </div>
               </div>
