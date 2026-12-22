@@ -1,6 +1,6 @@
 # ADR 0003: v3 scope — chat, video, manual payments, orders and screenshot metrics
 
-- **Status:** Accepted (scope and build order). **Proposed** (admin read-access rule for mentor-mentee chats; needs the owner's explicit approval before phase 2 ships).
+- **Status:** Accepted. The admin chat-access rule was decided by the owner on 2026-10-31 (see the table): the admin can review every conversation of both roles, and every read is logged.
 - **Date:** 2026-10-31
 - **Decider:** Product Owner (Anees), via `docs/prd/v3-handoff-plan.md`
 
@@ -23,7 +23,7 @@ Settled decisions, not to be reopened without a written reason:
 | --- | --- |
 | Video | Agora RTC, audio first, camera optional, one room per accepted booking, never recorded |
 | Chat | One in-house chat system behind a `ChatProvider` interface, also shown inside the video room. Not Agora Chat (Free plan limits and missing report tools) |
-| Admin chat | Admin may message any user. Admin reads a mentor-mentee chat only through a report or flag; every read is written to `admin_chat_access_log` and the audit log. **Proposed** until the owner approves it, and it must be stated in Terms and Privacy |
+| Admin chat | Admin may message any user and can review every conversation of both roles (entrepreneur and mentor), not only reported ones (owner decision, 2026-10-31, replacing the report-only proposal). Every admin read is written to `admin_chat_access_log` and the audit log with a reason, and the admin UI says the access is logged. Users are told this in Terms and Privacy and in the chat screen |
 | Post editing | "Ask AI to improve" proposes a change, never overwrites; every accept is a version that can be restored |
 | Track record | Upwork-style, computed by the server from platform events; no coins, nothing typed in |
 | Verified mentors | A visible per-check checklist; CNIC is checked by hand and never stored |

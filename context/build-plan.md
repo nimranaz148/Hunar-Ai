@@ -489,13 +489,13 @@ Each task: acceptance tests first (`/architect`), then build, then `bash scripts
 
 Exit gate: Entrepreneur approves plan → content engine generates research, strategy, 30-day calendar → she reviews outline (gate 2) → approves → items appear in calendar → Today View shows today's post with copy buttons → she marks posted.
 
-- [ ] 27 Content Outline Approval — F-010 (Content; transaction; P0; roles: Entrepreneur)
-- [ ] 28 Content Calendar (month view) — F-011 (Content; list; P0; roles: Entrepreneur)
-- [ ] 29 Content Item Detail / Editor — F-012 (Content; master; P0; roles: Entrepreneur)
-- [ ] 30 Today View — F-013 (Content; list; P0; roles: Entrepreneur)
-- [ ] 31 Research Report View — F-014 (Content; report; P0; roles: Entrepreneur)
-- [ ] 32 Entrepreneur Home dashboard — D-001 (role: Entrepreneur; KPIs: Tasks completed this week, Posts published, Engagement trend (likes+comments), Revenue this week (PKR))
-- [ ] 33 Integration: Tavily Search API — I-002 (Outbound; HTTPS REST)
+- [x] 27 Content Outline Approval — F-010 (Content; transaction; P0; roles: Entrepreneur)
+- [x] 28 Content Calendar (month view) — F-011 (Content; list; P0; roles: Entrepreneur)
+- [x] 29 Content Item Detail / Editor — F-012 (Content; master; P0; roles: Entrepreneur)
+- [x] 30 Today View — F-013 (Content; list; P0; roles: Entrepreneur)
+- [x] 31 Research Report View — F-014 (Content; report; P0; roles: Entrepreneur)
+- [x] 32 Entrepreneur Home dashboard — D-001 (role: Entrepreneur; KPIs: Tasks completed this week, Posts published, Engagement trend (likes+comments), Revenue this week (PKR))
+- [x] 33 Integration: Tavily Search API — I-002 (Outbound; HTTPS REST)
 
 Each task: acceptance tests first (`/architect`), then build, then `bash scripts/verify.sh`, then `/review`.
 
@@ -543,8 +543,8 @@ Exit gate: Demo script runs end-to-end without errors. All documentation is writ
 
 - [x] 58 Seed data script — `scripts/seed.py` generating demo accounts, mentors, businesses, calendars and bookings
 - [x] 59 Contest demo script rehearsal — end-to-end rehearsal of the 4-minute demo walkthrough
-- [ ] 60 Deployment guide & config — test deployment on FastAPI Cloud, Vercel, and Supabase
-- [ ] 61 Documentation & polish — final README, user manual, and UI polish
+- [x] 60 Deployment guide & config — test deployment on FastAPI Cloud, Vercel, and Supabase
+- [x] 61 Documentation & polish — final README, user manual, and UI polish
 
 Each task: acceptance tests first (`/architect`), then build, then `bash scripts/verify.sh`, then `/review`.
 
@@ -599,63 +599,63 @@ Each task: acceptance tests first (`/architect`), then build, then `bash scripts
 
 ## Phase V2 — Chat, admin inbox, legal
 
-- [ ] 80 Chat data model, `ChatProvider`, API (list with unread, cursor paging, send, mark read, SSE stream) — v3 P2 data model and API
-- [ ] 81 Chat safety: 20 msg/min, 2,000 chars, pre-payment masking, block, report, audited admin access — v3 P2 safety rules
-- [ ] 82 `/messages` inbox and thread (mobile first), shell unread badge, "Contact Hunar support", Chat button on accepted bookings — v3 P2 user screens
-- [ ] 83 `/admin/inbox`, `/admin/reports`, `/admin/broadcast` — v3 P2 admin screens
-- [ ] 84 Message, report and broadcast notifications (batched) — v3 P2 notifications
-- [ ] 85 `/terms`, `/privacy`, footer and signup links, account deletion/export request — v3 P2 legal
+- [x] 80 Chat data model, `ChatProvider`, API (list with unread, cursor paging, send, mark read, SSE stream) — v3 P2 data model and API
+- [x] 81 Chat safety: 20 msg/min, 2,000 chars, pre-payment masking, block, report, audited admin access — v3 P2 safety rules
+- [x] 82 `/messages` inbox and thread (mobile first), shell unread badge, "Contact Hunar support", Chat button on accepted bookings — v3 P2 user screens
+- [x] 83 `/admin/inbox`, `/admin/reports`, `/admin/broadcast` — v3 P2 admin screens
+- [x] 84 Message, report and broadcast notifications (batched) — v3 P2 notifications
+- [x] 85 `/terms`, `/privacy`, footer and signup links, account deletion/export request — v3 P2 legal
 
 ## Phase V3 — Verification, manual payments, meeting fallback
 
-- [ ] 86 Structured mentor profile fields, `mentor_verification_checks`, admin checklist gating approval, public list of passed checks — v3 P3.A
-- [ ] 87 `payment_mode` demo/manual, private receipt upload, `/admin/payments`, `payments_ledger`, refund rule at checkout — v3 P3.B
-- [ ] 88 `meeting_url` / `phone_contact` on bookings, mentor-editable, mentee-visible only — v3 P3.C
+- [x] 86 Structured mentor profile fields, `mentor_verification_checks`, admin checklist gating approval, public list of passed checks — v3 P3.A
+- [x] 87 `payment_mode` demo/manual, private receipt upload, `/admin/payments`, `payments_ledger`, refund rule at checkout — v3 P3.B
+- [x] 88 `meeting_url` / `phone_contact` on bookings, mentor-editable, mentee-visible only — v3 P3.C
 
 ## Phase V4 — Agora sessions
 
-- [ ] 89 `POST /bookings/{id}/room/token` (participants only, join window, short-lived) — v3 P4.1-P4.2
-- [ ] 90 `/sessions/[bookingId]` room: audio first, "Not recorded", in-room chat drawer, meeting-link fallback after two failed connects — v3 P4.3, P4.4, P4.7
-- [ ] 91 `session_presence`, verified minutes, delivered rule (both present ≥ 50%) — v3 P4.5-P4.6
-- [ ] 92 Admin Agora minutes estimate card with 70% warning — v3 P4.8
-- [ ] 93 Session reminders 24 h and 15 min before — v3 P4.9
-- [ ] 94 Session summary agent → action items addable to the launch plan — v3 P4.10
+- [x] 89 `POST /bookings/{id}/room/token` (participants only, join window, short-lived) — v3 P4.1-P4.2
+- [x] 90 `/sessions/[bookingId]` room: audio first, "Not recorded", in-room chat drawer, meeting-link fallback after two failed connects — v3 P4.3, P4.4, P4.7
+- [x] 91 `session_presence`, verified minutes, delivered rule (both present ≥ 50%) — v3 P4.5-P4.6
+- [x] 92 Admin Agora minutes estimate card with 70% warning — v3 P4.8
+- [x] 93 Session reminders 24 h and 15 min before — v3 P4.9
+- [x] 94 Session summary agent → action items addable to the launch plan — v3 P4.10
 
 ## Phase V5 — Pilot instrumentation
 
-- [ ] 95 Pilot cohort and invite code; demo data hidden or labelled — v3 P5.1
-- [ ] 96 Admin pilot dashboard (reuses the cohort funnel) — v3 P5.2
-- [ ] 97 `feedback` table and one-tap prompts after a session and on day 7 — v3 P5.3
-- [ ] 98 Error reporting on web and API — v3 P5.4
-- [ ] 99 Written pilot protocol — v3 P5.5
+- [x] 95 Pilot cohort and invite code; demo data hidden or labelled — v3 P5.1
+- [x] 96 Admin pilot dashboard (reuses the cohort funnel) — v3 P5.2
+- [x] 97 `feedback` table and one-tap prompts after a session and on day 7 — v3 P5.3
+- [x] 98 Error reporting on web and API — v3 P5.4
+- [x] 99 Written pilot protocol — v3 P5.5
 
 ## Phase V6 — Track record and tiers
 
-- [ ] 100 Nightly `mentor_stats` / `founder_stats` job and profile sections explaining each number — v3 P6
-- [ ] 101 Tiers from settings, tier badge, admin override with audit and notification — v3 P6 tiers
-- [ ] 102 Anti-gaming: reviews only for delivered sessions, suspicious-pattern flags, demo mentors excluded — v3 P6 anti-gaming
+- [x] 100 Nightly `mentor_stats` / `founder_stats` job and profile sections explaining each number — v3 P6
+- [x] 101 Tiers from settings, tier badge, admin override with audit and notification — v3 P6 tiers
+- [x] 102 Anti-gaming: reviews only for delivered sessions, suspicious-pattern flags, demo mentors excluded — v3 P6 anti-gaming
 
 ## Phase V7 — Shop and orders
 
-- [ ] 103 Public shop page `/s/[slug]` with WhatsApp order button, `shop_pages` flag, noindex by default — v3 P7.1
-- [ ] 104 Product photo upload — v3 P7.2
-- [ ] 105 `/orders` log — v3 P7.3
-- [ ] 106 Customer confirmation links `/c/[token]` (single use, 14-day expiry, rate limited) — v3 P7.4
-- [ ] 107 Orders feed metrics and dashboard revenue; only confirmed orders count — v3 P7.5-P7.7
+- [x] 103 Public shop page `/s/[slug]` with WhatsApp order button, `shop_pages` flag, noindex by default — v3 P7.1
+- [x] 104 Product photo upload — v3 P7.2
+- [x] 105 `/orders` log — v3 P7.3
+- [x] 106 Customer confirmation links `/c/[token]` (single use, 14-day expiry, rate limited) — v3 P7.4
+- [x] 107 Orders feed metrics and dashboard revenue; only confirmed orders count — v3 P7.5-P7.7
 
 ## Phase V8 — Screenshot metrics
 
-- [ ] 108 `metrics_snapshots.source`, source badge, screenshot upload — v3 P8.1, P8.4
-- [ ] 109 `POST /metrics/extract` vision extraction, confirm-before-save form, Urdu digits, daily limit — v3 P8.2, P8.3, P8.6, P8.7
-- [ ] 110 Weekly Coach names its sources; accuracy report on 30 screenshots — v3 P8.5 and acceptance
+- [x] 108 `metrics_snapshots.source`, source badge, screenshot upload — v3 P8.1, P8.4
+- [x] 109 `POST /metrics/extract` vision extraction, confirm-before-save form, Urdu digits, daily limit — v3 P8.2, P8.3, P8.6, P8.7
+- [x] 110 Weekly Coach names its sources; accuracy report on 30 screenshots — v3 P8.5 and acceptance
 
 ## Phase V9 — AI quality, language, relationships, mobile
 
-- [ ] 111 Eval set (about 20 ideas) in CI for Validator, Planner, Strategist — v3 P9.A1
-- [ ] 112 "What we could not verify" and sources; Planner web search; one-shot `Critic` agent — v3 P9.A3-A5
-- [ ] 113 Hunar Guide chat screen with the daily limit shown — v3 P9.A6
-- [ ] 114 UI language toggle (English, Roman Urdu, Urdu RTL) — v3 P9.B1
-- [ ] 115 Voice input with an editable transcript — v3 P9.B2
-- [ ] 116 `mentorships`, health signal and nudges, Mentor Brief extended as relationship coach — v3 P9.C
-- [ ] 117 375 px pass on every screen, PWA basics, page-weight check — v3 P9.D
+- [x] 111 Eval set (about 20 ideas) in CI for Validator, Planner, Strategist — v3 P9.A1
+- [x] 112 "What we could not verify" and sources; Planner web search; one-shot `Critic` agent — v3 P9.A3-A5
+- [x] 113 Hunar Guide chat screen with the daily limit shown — v3 P9.A6
+- [x] 114 UI language toggle (English, Roman Urdu, Urdu RTL) — v3 P9.B1
+- [x] 115 Voice input with an editable transcript — v3 P9.B2
+- [x] 116 `mentorships`, health signal and nudges, Mentor Brief extended as relationship coach — v3 P9.C
+- [x] 117 375 px pass on every screen, PWA basics, page-weight check — v3 P9.D
 
