@@ -1,43 +1,58 @@
-import { test } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import path from 'path';
 
 const SCREENSHOTS_DIR = path.resolve(__dirname, '../../../../docs/qa/screenshots');
+
+async function loginUser(page: Page, email: string, pass: string) {
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('input[type="email"]');
+  await page.waitForTimeout(500);
+  const emailInput = page.locator('input[type="email"]');
+  const passInput = page.locator('input[type="password"]');
+  await emailInput.fill('');
+  await emailInput.pressSequentially(email, { delay: 10 });
+  await passInput.fill('');
+  await passInput.pressSequentially(pass, { delay: 10 });
+  await page.click('button[type="submit"]');
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30000 });
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+}
+
+async function navigateAndScreenshot(page: Page, route: string, file: string) {
+  try {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.includes('ERR_ABORTED')) {
+      await page.waitForTimeout(500);
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+    } else {
+      throw err;
+    }
+  }
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
+}
 
 test.describe('Hunar v2 — Complete End-to-End Visual & Functional QA', () => {
   test.setTimeout(180000); // 3 minutes timeout
 
   test('1. Public Flows (Landing, Login, Signup, Mentor Apply)', async ({ page }) => {
     // 1. Landing Page
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '01_landing_page.png') });
+    await navigateAndScreenshot(page, '/', '01_landing_page.png');
 
     // 2. Login Page
-    await page.goto('/login', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '02_login_page.png') });
+    await navigateAndScreenshot(page, '/login', '02_login_page.png');
 
     // 3. Signup Page
-    await page.goto('/signup', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '03_signup_page.png') });
+    await navigateAndScreenshot(page, '/signup', '03_signup_page.png');
 
     // 4. Mentor Apply Page
-    await page.goto('/mentor-apply', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '04_mentor_apply_page.png') });
+    await navigateAndScreenshot(page, '/mentor-apply', '04_mentor_apply_page.png');
   });
 
   test('2. Super Admin Portal Flow', async ({ page }) => {
     // Login as Super Admin
-    await page.goto('/login', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('input[type="email"]');
-    await page.fill('input[type="email"]', 'admin@hunar.pk');
-    await page.fill('input[type="password"]', 'Admin1234!');
-    await page.click('button[type="submit"]');
-
-    // Wait for redirect to admin or dashboard
-    await page.waitForTimeout(2500);
+    await loginUser(page, 'admin@hunar.pk', 'Admin1234!');
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '05_admin_portal_hub.png') });
 
     const adminRoutes = [
@@ -53,21 +68,13 @@ test.describe('Hunar v2 — Complete End-to-End Visual & Functional QA', () => {
     ];
 
     for (const [route, file] of adminRoutes) {
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(1000);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
+      await navigateAndScreenshot(page, route, file);
     }
   });
 
   test('3. Mentor Pro Panel Flow', async ({ page }) => {
     // Login as Mentor
-    await page.goto('/login', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('input[type="email"]');
-    await page.fill('input[type="email"]', 'ayesha.mentor@hunar.pk');
-    await page.fill('input[type="password"]', 'Mentor1234!');
-    await page.click('button[type="submit"]');
-
-    await page.waitForTimeout(2500);
+    await loginUser(page, 'ayesha.mentor@hunar.pk', 'Mentor1234!');
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '15_mentor_dashboard.png') });
 
     const mentorRoutes = [
@@ -79,21 +86,13 @@ test.describe('Hunar v2 — Complete End-to-End Visual & Functional QA', () => {
     ];
 
     for (const [route, file] of mentorRoutes) {
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(1000);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
+      await navigateAndScreenshot(page, route, file);
     }
   });
 
   test('4. Entrepreneur Dashboard & Agent Views Flow', async ({ page }) => {
     // Login as Flagship Entrepreneur (Fatima)
-    await page.goto('/login', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('input[type="email"]');
-    await page.fill('input[type="email"]', 'fatima@hunar.pk');
-    await page.fill('input[type="password"]', 'User1234!');
-    await page.click('button[type="submit"]');
-
-    await page.waitForTimeout(2500);
+    await loginUser(page, 'fatima@hunar.pk', 'User1234!');
     await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '21_entrepreneur_today_dashboard.png') });
 
     const entrepreneurRoutes = [
@@ -114,10 +113,9 @@ test.describe('Hunar v2 — Complete End-to-End Visual & Functional QA', () => {
     ];
 
     for (const [route, file] of entrepreneurRoutes) {
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(1000);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, file) });
+      await navigateAndScreenshot(page, route, file);
     }
   });
 
 });
+

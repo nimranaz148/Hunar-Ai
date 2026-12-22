@@ -223,7 +223,14 @@ export default function SignupPage() {
         </form>
 
         <div className="mt-6 text-center text-xs text-[var(--color-fg-muted)]">
-          Already have an account?{" "}
+          <p className="mb-3 text-[11px] text-center text-[var(--color-fg-subtle)] leading-normal">
+          By signing up, you agree to our{" "}
+          <Link href="/terms" className="underline hover:text-[var(--color-accent)] font-semibold">Terms of Service</Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline hover:text-[var(--color-accent)] font-semibold">Privacy Policy</Link>.
+        </p>
+
+        Already have an account?{" "}
           <Link
             href="/login"
             className="text-[var(--color-accent)] font-semibold hover:underline"

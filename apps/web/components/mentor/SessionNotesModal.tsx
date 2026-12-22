@@ -192,7 +192,7 @@ export function SessionNotesModal({
             </p>
           </div>
 
-          {/* Escrow automated protocol banner */}
+          {/* Payment release banner */}
           <div className="p-3 rounded-lg border border-emerald-300 bg-emerald-50/60 flex items-start gap-2.5 text-xs text-emerald-950">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div className="space-y-0.5 leading-relaxed">

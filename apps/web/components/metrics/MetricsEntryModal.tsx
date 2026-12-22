@@ -16,6 +16,9 @@ import {
   Loader2,
   AlertCircle,
   Layers,
+  Upload,
+  FileImage,
+  CheckCircle2,
 } from "lucide-react";
 import {
   MetricsService,
@@ -69,6 +72,13 @@ export function MetricsEntryModal({
   const [periodEnd, setPeriodEnd] = useState<string>(todayStr);
   const [contentItemId, setContentItemId] = useState<string>("");
 
+  // Provenance & Screenshot AI extraction (v3 P8 Tasks 108-109)
+  const [source, setSource] = useState<"manual" | "screenshot">("manual");
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [isExtracting, setIsExtracting] = useState<boolean>(false);
+  const [fieldConfidences, setFieldConfidences] = useState<Record<string, number>>({});
+  const [extractionBanner, setExtractionBanner] = useState<string | null>(null);
+
   // Engagement
   const [views, setViews] = useState<string>("0");
   const [reach, setReach] = useState<string>("0");
@@ -87,6 +97,67 @@ export function MetricsEntryModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMessage("Screenshot file exceeds 5MB limit.");
+      return;
+    }
+
+    setIsExtracting(true);
+    setErrorMessage(null);
+    setExtractionBanner(null);
+
+    try {
+      const res = await MetricsService.extractScreenshotMetricsApiV1BusinessesBusinessIdMetricsExtractPost({
+        businessId,
+        formData: { file: file as unknown as string },
+      });
+
+      setSource("screenshot");
+      setScreenshotUrl(res.screenshot_url);
+      setPlatform(res.platform === "facebook" ? "facebook" : "instagram");
+
+      if (res.period_start?.value) setPeriodStart(res.period_start.value);
+      if (res.period_end?.value) setPeriodEnd(res.period_end.value);
+
+      setViews(String(res.views?.value ?? 0));
+      setReach(String(res.reach?.value ?? 0));
+      setLikes(String(res.likes?.value ?? 0));
+      setComments(String(res.comments?.value ?? 0));
+      setShares(String(res.shares?.value ?? 0));
+      setSaves(String(res.saves?.value ?? 0));
+      setFollowerDelta(String(res.follower_delta?.value ?? 0));
+
+      const confs: Record<string, number> = {
+        views: res.views?.confidence ?? 0,
+        reach: res.reach?.confidence ?? 0,
+        likes: res.likes?.confidence ?? 0,
+        comments: res.comments?.confidence ?? 0,
+        shares: res.shares?.confidence ?? 0,
+        saves: res.saves?.confidence ?? 0,
+        follower_delta: res.follower_delta?.confidence ?? 0,
+      };
+      setFieldConfidences(confs);
+      setExtractionBanner(
+        (res.overall_confidence ?? 0) === 0
+          ? "Hunar could not read numbers from this screenshot. Your screenshot is attached; please type your numbers below."
+          : "Screenshot analyzed! Hunar prefilled your numbers below. Please review and confirm each field before saving. Fields with confidence below 90% are highlighted."
+      );
+    } catch (err) {
+      const apiErr = err as ApiError;
+      const detail =
+        (apiErr.body as { detail?: string })?.detail ||
+        apiErr.message ||
+        "Screenshot extraction failed. You can still enter your metrics manually.";
+      setErrorMessage(detail);
+    } finally {
+      setIsExtracting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,6 +184,8 @@ export function MetricsEntryModal({
       inquiries: Math.max(0, parseInt(inquiries || "0", 10) || 0),
       orders: Math.max(0, parseInt(orders || "0", 10) || 0),
       revenue_pkr: Math.max(0, parseInt(revenuePkr || "0", 10) || 0),
+      source: source as MetricsSnapshotCreate.source,
+      screenshot_url: screenshotUrl || undefined,
     };
 
     setIsSubmitting(true);
@@ -133,6 +206,10 @@ export function MetricsEntryModal({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const isLowConfidence = (field: string) => {
+    return fieldConfidences[field] !== undefined && fieldConfidences[field] < 0.90;
   };
 
   return (
@@ -157,7 +234,7 @@ export function MetricsEntryModal({
                 Log Performance Metrics
               </h3>
               <p className="text-xs text-[var(--color-fg-muted)]">
-                Manual Marketing &amp; Sales Snapshot
+                {source === "screenshot" ? "Screenshot-extracted Insights (Pending Confirmation)" : "Manual Marketing & Sales Snapshot"}
               </p>
             </div>
           </div>
@@ -173,6 +250,65 @@ export function MetricsEntryModal({
 
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-5">
+          {/* AI Screenshot Extraction Box (v3 P8 Tasks 108-109) */}
+          <div className="p-3.5 rounded-[var(--radius-md)] bg-[var(--color-canvas)] border border-[var(--color-border)] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[var(--color-fg)] flex items-center gap-1.5">
+                <FileImage className="w-4 h-4 text-[var(--color-accent)]" />
+                <span>Upload Insights Screenshot</span>
+              </span>
+              <span className="text-[10px] text-[var(--color-fg-subtle)]">PNG, JPG, WebP · Max 5MB</span>
+            </div>
+            <p className="text-[11px] text-[var(--color-fg-muted)]">
+              Upload your Instagram or Facebook Insights screenshot. Hunar strips all private EXIF data and extracts your views, reach, and engagement numbers for you to verify.
+            </p>
+            <div className="flex items-center gap-3 pt-1">
+              <label
+                htmlFor="screenshot-upload-input"
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-md)] text-xs font-semibold border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-fg)] hover:bg-[var(--color-surface-hover)] cursor-pointer transition-all ${
+                  isExtracting ? "opacity-50 pointer-events-none" : ""
+                }`}
+              >
+                {isExtracting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--color-accent)]" />
+                    <span>Extracting Insights...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+                    <span>{screenshotUrl ? "Replace Screenshot" : "Choose Screenshot"}</span>
+                  </>
+                )}
+                <input
+                  id="screenshot-upload-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleScreenshotUpload}
+                  disabled={isExtracting}
+                />
+              </label>
+
+              {screenshotUrl && !isExtracting && (
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Screenshot attached</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {extractionBanner && (
+            <div
+              role="status"
+              className="p-3 rounded-[var(--radius-md)] bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2 animate-in fade-in"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>{extractionBanner}</span>
+            </div>
+          )}
+
           {errorMessage && (
             <div
               role="alert"
@@ -291,89 +427,143 @@ export function MetricsEntryModal({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
-                <label htmlFor="input-views" className="text-[11px] font-medium text-[var(--color-fg-muted)]">
-                  Views / Impressions
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-views" className="text-[11px] font-medium text-[var(--color-fg-muted)]">
+                    Views / Impressions
+                  </label>
+                  {isLowConfidence("views") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["views"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-views"
                   type="number"
                   min="0"
                   value={views}
                   onChange={(e) => setViews(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("views") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="input-reach" className="text-[11px] font-medium text-[var(--color-fg-muted)]">
-                  Reach (Accounts)
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-reach" className="text-[11px] font-medium text-[var(--color-fg-muted)]">
+                    Reach (Accounts)
+                  </label>
+                  {isLowConfidence("reach") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["reach"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-reach"
                   type="number"
                   min="0"
                   value={reach}
                   onChange={(e) => setReach(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("reach") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="input-likes" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
-                  <Heart className="w-2.5 h-2.5 text-red-500 fill-red-500" />
-                  <span>Likes</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-likes" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
+                    <Heart className="w-2.5 h-2.5 text-red-500 fill-red-500" />
+                    <span>Likes</span>
+                  </label>
+                  {isLowConfidence("likes") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["likes"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-likes"
                   type="number"
                   min="0"
                   value={likes}
                   onChange={(e) => setLikes(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("likes") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="input-comments" className="text-[11px] font-medium text-[var(--color-fg-muted)]">
-                  Comments
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-comments" className="text-[11px] font-medium text-[var(--color-fg-muted)]">
+                    Comments
+                  </label>
+                  {isLowConfidence("comments") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["comments"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-comments"
                   type="number"
                   min="0"
                   value={comments}
                   onChange={(e) => setComments(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("comments") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="input-shares" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
-                  <Share2 className="w-2.5 h-2.5 text-blue-500" />
-                  <span>Shares</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-shares" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
+                    <Share2 className="w-2.5 h-2.5 text-blue-500" />
+                    <span>Shares</span>
+                  </label>
+                  {isLowConfidence("shares") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["shares"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-shares"
                   type="number"
                   min="0"
                   value={shares}
                   onChange={(e) => setShares(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("shares") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="input-saves" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
-                  <Bookmark className="w-2.5 h-2.5 text-amber-500" />
-                  <span>Saves</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-saves" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
+                    <Bookmark className="w-2.5 h-2.5 text-amber-500" />
+                    <span>Saves</span>
+                  </label>
+                  {isLowConfidence("saves") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["saves"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-saves"
                   type="number"
                   min="0"
                   value={saves}
                   onChange={(e) => setSaves(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("saves") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                 />
               </div>
             </div>
@@ -388,16 +578,25 @@ export function MetricsEntryModal({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="space-y-1">
-                <label htmlFor="input-follower-delta" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
-                  <Users className="w-2.5 h-2.5 text-[var(--color-accent)]" />
-                  <span>Follower +/-</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="input-follower-delta" className="text-[11px] font-medium text-[var(--color-fg-muted)] flex items-center gap-1">
+                    <Users className="w-2.5 h-2.5 text-[var(--color-accent)]" />
+                    <span>Follower +/-</span>
+                  </label>
+                  {isLowConfidence("follower_delta") && (
+                    <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-1 py-0.2 rounded">
+                      {Math.round(fieldConfidences["follower_delta"] * 100)}% conf
+                    </span>
+                  )}
+                </div>
                 <input
                   id="input-follower-delta"
                   type="number"
                   value={followerDelta}
                   onChange={(e) => setFollowerDelta(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono"
+                  className={`w-full px-2.5 py-1.5 text-xs rounded-[var(--radius-md)] border bg-[var(--color-canvas)] text-[var(--color-fg)] font-mono ${
+                    isLowConfidence("follower_delta") ? "border-amber-500 bg-amber-50/20" : "border-[var(--color-border)]"
+                  }`}
                   placeholder="+/- 0"
                 />
               </div>
@@ -449,33 +648,41 @@ export function MetricsEntryModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold rounded-[var(--radius-md)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+          <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-[var(--color-fg-muted)]">
+                Source: <strong className="text-[var(--color-fg)] uppercase">{source}</strong>
+              </span>
+            </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving Metrics...</span>
-                </>
-              ) : (
-                <>
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Save Metrics Snapshot</span>
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2 text-xs font-semibold rounded-[var(--radius-md)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving Metrics...</span>
+                  </>
+                ) : (
+                  <>
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>{source === "screenshot" ? "Confirm & Save Snapshot" : "Save Metrics Snapshot"}</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>

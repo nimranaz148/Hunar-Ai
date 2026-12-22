@@ -82,4 +82,24 @@ export function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/** Readable message from a failed API call: the API's `detail`, else the error text, else fallback. */
+export function apiErrorDetail(err: unknown, fallback: string): string {
+  if (err && typeof err === "object") {
+    const body = (err as { body?: unknown }).body;
+    if (body && typeof body === "object") {
+      const detail = (body as { detail?: unknown }).detail;
+      if (typeof detail === "string" && detail) return detail;
+    }
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === "string" && message) return message;
+  }
+  return fallback;
+}
+
+/** HTTP status of a failed API call, if any. */
+export function apiErrorStatus(err: unknown): number | undefined {
+  const status = err && typeof err === "object" ? (err as { status?: unknown }).status : undefined;
+  return typeof status === "number" ? status : undefined;
+}
+
 export * from "@hunar/api-client";

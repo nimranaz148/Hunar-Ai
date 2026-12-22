@@ -1,7 +1,9 @@
 import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { NotificationBell } from "./NotificationBell";
+import { MessagesBadge } from "./MessagesBadge";
 import { CommandSearch } from "./CommandSearch";
+import { LanguageToggle } from "@/components/shell/LanguageToggle";
 import { DailyLimitBanner } from "@/components/agents/DailyLimitBanner";
 import type { UserRole } from "@/lib/permissions";
 
@@ -35,6 +37,8 @@ export function AppShell({ role, userName, pageTitle, onLogout, actions, childre
             <CommandSearch role={role} />
             <div className="ml-auto flex items-center gap-2">
               {actions}
+              <LanguageToggle />
+              <MessagesBadge />
               <NotificationBell />
             </div>
           </header>

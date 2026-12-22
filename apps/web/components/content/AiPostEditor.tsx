@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { aiEditInstructionSchema, postFieldsSchema } from "@/lib/schemas/content";
 import { cn } from "@/lib/utils";
+import { VoiceInputButton } from "@/components/voice/VoiceInputButton";
 
 const CHIPS = [
   "Shorter",
@@ -246,15 +247,25 @@ export function AiPostEditor({ businessId, item, onSaved }: AiPostEditorProps) {
             <label htmlFor="ai-instruction" className="sr-only">
               Instruction for the AI
             </label>
-            <textarea
-              id="ai-instruction"
-              value={instruction}
-              onChange={(e) => setInstruction(e.target.value)}
-              maxLength={500}
-              rows={2}
-              placeholder='For example: "Add that we deliver in Lahore on Sundays"'
-              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-fg)]"
-            />
+            <div className="relative">
+              <textarea
+                id="ai-instruction"
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                maxLength={500}
+                rows={2}
+                placeholder='For example: "Add that we deliver in Lahore on Sundays"'
+                className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 pr-12 text-sm text-[var(--color-fg)]"
+              />
+              <div className="absolute right-2 bottom-2">
+                <VoiceInputButton
+                  onTranscript={(text) => {
+                    setInstruction((prev) => (prev ? `${prev} ${text}` : text));
+                  }}
+                  className="scale-90"
+                />
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => ask(instruction)}

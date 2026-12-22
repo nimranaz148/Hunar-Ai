@@ -252,7 +252,7 @@ function MentorEarningsContent(): React.ReactElement {
               </span>
             </div>
 
-            {/* In Escrow */}
+            {/* On payment hold */}
             <div className="p-5 rounded-xl border border-border bg-card shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="text-xs font-medium uppercase tracking-wider">

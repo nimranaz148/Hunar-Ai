@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { CohortFunnelChart } from "@/components/cohort/CohortFunnelChart";
 import { StalledPreviewCard } from "@/components/cohort/StalledPreviewCard";
@@ -13,6 +14,7 @@ import {
   RotateCw,
   Award,
   Calendar,
+  Sparkles,
 } from "lucide-react";
 import { AdminService } from "@/lib/api";
 import type { CohortDashboardResponse } from "@/lib/api";
@@ -82,6 +84,14 @@ export default function CohortDashboardPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <Link
+              href="/admin/cohort/pilot"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-md)] bg-purple-500/10 text-purple-600 border border-purple-500/20 hover:bg-purple-500/20 text-xs font-semibold transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Pilot Cohort 2026</span>
+            </Link>
+
             <div className="flex items-center gap-2">
               <label
                 htmlFor="cohort-select"

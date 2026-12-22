@@ -20,7 +20,14 @@ import {
   ShieldCheck,
   User,
   UserCheck,
+  CreditCard,
   Bell,
+  MessageSquare,
+  Inbox,
+  AlertTriangle,
+  Radio,
+  LifeBuoy,
+  ShoppingBag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/lib/permissions";
@@ -49,6 +56,7 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
             { label: "Today", href: "/dashboard", icon: icon(LayoutDashboard) },
             { label: "My Business", href: "/business", icon: icon(Briefcase) },
             { label: "Products", href: "/products", icon: icon(Package) },
+            { label: "Orders & Sales", href: "/orders", icon: icon(ShoppingBag) },
           ],
         },
         {
@@ -70,6 +78,8 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
         {
           label: "Support",
           items: [
+            { label: "Hunar Guide", href: "/guide", icon: icon(Sparkles) },
+            { label: "Messages", href: "/messages", icon: icon(MessageSquare) },
             { label: "Mentors", href: "/mentors", icon: icon(Users) },
             { label: "Notifications", href: "/notifications", icon: icon(Bell) },
           ],
@@ -94,7 +104,13 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
             { label: "Earnings", href: "/mentor/earnings", icon: icon(DollarSign) },
           ],
         },
-        { label: "Support", items: [{ label: "Notifications", href: "/notifications", icon: icon(Bell) }] },
+        {
+          label: "Support",
+          items: [
+            { label: "Messages", href: "/messages", icon: icon(MessageSquare) },
+            { label: "Notifications", href: "/notifications", icon: icon(Bell) },
+          ],
+        },
       ];
 
     case "super_admin":
@@ -105,6 +121,7 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
             { label: "Overview", href: "/admin", icon: icon(LayoutDashboard) },
             { label: "User Management", href: "/admin/users", icon: icon(Users) },
             { label: "Mentor Approvals", href: "/admin/mentors", icon: icon(UserCheck) },
+            { label: "Payments", href: "/admin/payments", icon: icon(CreditCard) },
           ],
         },
         {
@@ -113,6 +130,9 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
             { label: "Agent Explorer", href: "/admin/runs", icon: icon(Sparkles) },
             { label: "Cohort Monitoring", href: "/admin/cohort", icon: icon(ClipboardList) },
             { label: "Usage Stats", href: "/admin/usage", icon: icon(BarChart3) },
+            { label: "Support Inbox", href: "/admin/inbox", icon: icon(Inbox) },
+            { label: "Chat Reports", href: "/admin/reports", icon: icon(AlertTriangle) },
+            { label: "Broadcast", href: "/admin/broadcast", icon: icon(Radio) },
           ],
         },
         {
@@ -121,6 +141,7 @@ export function getNavGroupsForRole(role: UserRole): NavGroup[] {
             { label: "Audit Log", href: "/admin/audit", icon: icon(FileText) },
             { label: "Feature Flags", href: "/admin/feature-flags", icon: icon(Flag) },
             { label: "System Settings", href: "/admin/settings", icon: icon(Settings) },
+            { label: "Messages", href: "/messages", icon: icon(MessageSquare) },
             { label: "Notifications", href: "/notifications", icon: icon(Bell) },
           ],
         },
@@ -237,6 +258,16 @@ export function Sidebar({ role, userName, onLogout, className }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+      <div className="px-3 pb-1">
+        <Link
+          href="/messages?support=1"
+          className="font-label flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-lilac)]/30 px-3 py-2 text-xs text-[var(--color-cream)] transition-colors hover:bg-[var(--color-violet)] hover:text-white"
+        >
+          <LifeBuoy className="h-4 w-4 text-[var(--color-marigold)]" />
+          <span>Contact Hunar support</span>
+        </Link>
+      </div>
 
       <div className="p-3">
         <div className="flex items-center gap-3 rounded-[var(--radius-md)] bg-[var(--color-ink)] p-3">

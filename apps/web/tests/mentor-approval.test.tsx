@@ -16,6 +16,11 @@ const mockApplications: PendingMentorApplicationItem[] = [
     languages: ["Urdu", "English", "Punjabi"],
     user_status: "pending",
     mentor_status: "pending",
+    checks: [
+      { check_key: "email_verified", status: "passed", notes: "Verified" },
+      { check_key: "identity_checked", status: "passed", notes: "CNIC Validated" },
+      { check_key: "experience_reviewed", status: "passed", notes: "Portfolio verified" },
+    ] as never,
     created_at: "2026-10-05T09:00:00Z",
   },
   {
@@ -36,6 +41,14 @@ const mockApplications: PendingMentorApplicationItem[] = [
 describe("MentorApprovalsPage (Task 44 / F-030)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(
+      AdminService,
+      "getVerificationChecksApiV1AdminMentorsMentorIdChecksGet"
+    ).mockResolvedValue([
+      { check_key: "email_verified", status: "passed", label: "Email Verified", required_for_approval: true },
+      { check_key: "identity_checked", status: "passed", label: "Identity Checked", required_for_approval: true },
+      { check_key: "experience_reviewed", status: "passed", label: "Experience Reviewed", required_for_approval: true },
+    ] as never);
   });
 
   it("loads and displays pending mentor applications list", async () => {

@@ -33,6 +33,7 @@ function BookingFormContent() {
   // Form state
   const [notes, setNotes] = useState<string>("");
   const [scheduledAt, setScheduledAt] = useState<string>("");
+  const [paymentMode, setPaymentMode] = useState<"demo" | "manual">("demo");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{
@@ -95,6 +96,7 @@ function BookingFormContent() {
           service_id: service.id,
           notes: notes.trim(),
           scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+          payment_mode: paymentMode,
         },
       });
 
@@ -369,6 +371,68 @@ function BookingFormContent() {
               </span>
             </div>
 
+            {/* Payment Mode Selection */}
+            <div className="space-y-2 pt-2 border-t border-[var(--color-border)]">
+              <label className="block text-xs font-semibold text-[var(--color-fg)] uppercase tracking-wider">
+                Select Payment Mode (v3 Pilot Mode)
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label
+                  className={`p-3.5 rounded-[var(--radius-lg)] border cursor-pointer transition-colors flex items-start gap-3 ${
+                    paymentMode === "demo"
+                      ? "border-[var(--color-violet)] bg-[var(--color-violet)]/5"
+                      : "border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment_mode"
+                    value="demo"
+                    checked={paymentMode === "demo"}
+                    onChange={() => setPaymentMode("demo")}
+                    className="mt-1"
+                  />
+                  <div>
+                    <span className="font-bold text-sm text-[var(--color-fg)] block">Demo Payment Hold</span>
+                    <span className="text-2xs text-[var(--color-fg-muted)] block mt-0.5">
+                      Auto-confirmed simulated hold for contest testing. No real money required.
+                    </span>
+                  </div>
+                </label>
+
+                <label
+                  className={`p-3.5 rounded-[var(--radius-lg)] border cursor-pointer transition-colors flex items-start gap-3 ${
+                    paymentMode === "manual"
+                      ? "border-[var(--color-violet)] bg-[var(--color-violet)]/5"
+                      : "border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment_mode"
+                    value="manual"
+                    checked={paymentMode === "manual"}
+                    onChange={() => setPaymentMode("manual")}
+                    className="mt-1"
+                  />
+                  <div>
+                    <span className="font-bold text-sm text-[var(--color-fg)] block">Manual Pilot Payment</span>
+                    <span className="text-2xs text-[var(--color-fg-muted)] block mt-0.5">
+                      Direct JazzCash / Easypaisa / Bank receipt upload. Admin verifies before session.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              {/* Written Refund Rule Guarantee */}
+              <div className="p-3 bg-[var(--color-canvas)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-xs text-[var(--color-fg-muted)] space-y-1 mt-2">
+                <span className="font-bold text-[var(--color-fg)] block">🛡️ Payment Hold & Refund Protection Policy</span>
+                <p>
+                  Your payment of <strong>PKR {service.price_pkr.toLocaleString()}</strong> is held securely. Full 100% refund applies if the mentor declines or does not attend the session. No refunds after the session has been delivered.
+                </p>
+              </div>
+            </div>
+
             <div className="pt-2">
               <button
                 type="submit"
@@ -388,7 +452,7 @@ function BookingFormContent() {
           </form>
         </div>
 
-        {/* Right Column: Escrow & Price Breakdown */}
+        {/* Right Column: Payment Hold & Price Breakdown */}
         <div className="space-y-6">
           <div className="p-6 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-xl)] shadow-[var(--shadow-sm)] space-y-5">
             <h3 className="font-bold text-sm uppercase tracking-wider text-[var(--color-fg-subtle)]">
@@ -415,7 +479,7 @@ function BookingFormContent() {
               </div>
             </div>
 
-            {/* Escrow Guarantee Box */}
+            {/* Payment Hold Guarantee Box */}
             <div className="p-4 rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border)] space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-fg)]">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />

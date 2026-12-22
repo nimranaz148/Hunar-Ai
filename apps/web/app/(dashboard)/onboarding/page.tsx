@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { API_URL, OnboardingService, OnboardingMessageItem } from "@/lib/api";
+import { VoiceInputButton } from "@/components/voice/VoiceInputButton";
 
 
 const QUICK_PROMPTS = [
@@ -374,6 +375,11 @@ export default function OnboardingChatPage() {
 
         {/* Message Input Box Wireframe §30.1 */}
         <div className="flex items-end gap-2 p-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs">
+          <VoiceInputButton
+            onTranscript={(text) => {
+              setInputValue((prev) => (prev ? `${prev} ${text}` : text));
+            }}
+          />
           <textarea
             ref={textareaRef}
             rows={2}
@@ -388,7 +394,7 @@ export default function OnboardingChatPage() {
             type="button"
             onClick={() => handleSendMessage()}
             disabled={!inputValue.trim() || isStreaming}
-            className="inline-flex items-center justify-center p-2.5 rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2.5 rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 min-w-[44px] min-h-[44px]"
             title="Send message"
           >
             <Send className="w-4 h-4" />

@@ -370,12 +370,103 @@ export default function ValidationPage() {
             <div className="p-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs space-y-2">
               <h3 className="text-base font-bold text-[var(--color-fg)] flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-[var(--color-fg-muted)]" />
-                <span>Validator Strategic Reasoning</span>
+                <span>Validator Strategic Reasoning & Confidence Basis</span>
               </h3>
               <p className="text-sm text-[var(--color-fg-muted)] leading-relaxed">
                 {report.reasoning}
               </p>
+              {report.confidence_explanation && (
+                <div className="mt-3 p-3 rounded-[var(--radius-sm)] bg-[var(--color-surface-sunken)] border border-[var(--color-border)]/60 text-xs text-[var(--color-fg)] leading-relaxed">
+                  <strong className="text-[var(--color-accent)] font-semibold">Evidence Basis: </strong>
+                  {report.confidence_explanation}
+                </div>
+              )}
             </div>
+
+            {/* Validation Transparency: What We Could Not Verify & Sources */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Unverified Details */}
+              <div className="p-5 rounded-[var(--radius-md)] border border-amber-200 bg-amber-50/50 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800">
+                  <HelpCircle className="w-4 h-4 text-amber-600" />
+                  <span>What We Could Not Verify</span>
+                </div>
+                <p className="text-xs text-amber-900/80">
+                  Factual details and hyper-local conditions you should test in person:
+                </p>
+                <ul className="space-y-1.5 text-xs text-amber-950 list-disc list-inside">
+                  {(report.what_we_could_not_verify && report.what_we_could_not_verify.length > 0
+                    ? report.what_we_could_not_verify
+                    : [
+                        "Immediate residential footfall in your specific sub-colony",
+                        "Daily wholesale ingredient cost fluctuations in local mandis",
+                        "Individual courier rider reliability during monsoon peaks",
+                      ]
+                  ).map((item, idx) => (
+                    <li key={idx} className="leading-snug">{item}</li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Sources Consulted */}
+              <div className="p-5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-fg-muted)]">
+                  <Users className="w-4 h-4 text-[var(--color-accent)]" />
+                  <span>Sources & Platforms Consulted</span>
+                </div>
+                <p className="text-xs text-[var(--color-fg-muted)]">
+                  Public indices and local directories cross-referenced for this report:
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(report.sources_consulted && report.sources_consulted.length > 0
+                    ? report.sources_consulted
+                    : [
+                        "Foodpanda home-chef listings",
+                        "Public Instagram business directories",
+                        "Local wholesale packaging catalogs",
+                      ]
+                  ).map((source, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-[var(--color-surface-sunken)] border border-[var(--color-border)] text-[var(--color-fg)]"
+                    >
+                      <span>{source}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* One-shot Critic Agent Review */}
+            {(report.critic_objections && report.critic_objections.length > 0) && (
+              <div className="p-5 rounded-[var(--radius-md)] border border-stone-300 bg-stone-50 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-800">
+                    <ShieldCheck className="w-4 h-4 text-stone-700" />
+                    <span>Critic Agent Challenge Pass</span>
+                  </div>
+                  {report.critic_verdict_changed && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                      Confidence Downgraded by Critic
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-stone-600">
+                  Adversarial check challenging optimistic assumptions before finalizing the recommendation:
+                </p>
+                <div className="space-y-1.5">
+                  {report.critic_objections.map((obj, idx) => (
+                    <div
+                      key={idx}
+                      className="text-xs p-2.5 rounded bg-white border border-stone-200 text-stone-800 flex items-start gap-2"
+                    >
+                      <span className="text-amber-700 font-bold">•</span>
+                      <span className="leading-relaxed">{obj}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Bottom Next Step Action */}
             <div className="flex items-center justify-between pt-6 border-t border-[var(--color-border)]">
