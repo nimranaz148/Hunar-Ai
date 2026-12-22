@@ -115,6 +115,10 @@ async def trigger_weekly_coach_review(
         engagement_trend = "+24%"
         revenue_trend = "+18%"
 
+    sources_used = sorted({getattr(s, "source", None) or "manual" for s in snapshots}) or [
+        "manual"
+    ]
+
     diagnosis = WeeklyReviewDiagnosis(
         best_format=best_format,
         best_day=best_day,
@@ -130,7 +134,8 @@ async def trigger_weekly_coach_review(
         total_orders=total_orders,
         total_revenue_pkr=total_revenue_pkr,
         days_analyzed=distinct_days,
-        summary_notes=f"Tracked {distinct_days} days across {len(snapshots)} snapshots.",
+        sources_used=sources_used,
+        summary_notes=f"Tracked {distinct_days} days across {len(snapshots)} snapshots. Data sources relied upon: {', '.join(sources_used)}.",
     )
 
     # 3. Fetch upcoming draft content items

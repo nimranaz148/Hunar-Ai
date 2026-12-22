@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -54,6 +55,15 @@ class Business(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     languages: Mapped[list[str]] = mapped_column(ARRAY(String(20)), nullable=False)
     platforms: Mapped[list[str]] = mapped_column(ARRAY(String(50)), nullable=False)
     target_customer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    slug: Mapped[str | None] = mapped_column(String(100), unique=True, index=True, nullable=True)
+    whatsapp_phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    show_whatsapp_phone: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", default=False, nullable=False
+    )
+    shop_opt_in_search: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", default=False, nullable=False
+    )
+    tagline: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Relationships
     owner: Mapped["User"] = relationship("User", foreign_keys=[owner_id], lazy="joined")
@@ -101,6 +111,7 @@ class Product(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
     )
     price_pkr: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     business: Mapped["Business"] = relationship("Business", back_populates="products")
 
@@ -168,6 +179,33 @@ class ValidationReport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     demand_summary: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     pricing_insight: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     reasoning: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    what_we_could_not_verify: Mapped[list[str]] = mapped_column(
+        JSONB,
+        default=list,
+        server_default="[]",
+        nullable=False,
+    )
+    sources_consulted: Mapped[list[str]] = mapped_column(
+        JSONB,
+        default=list,
+        server_default="[]",
+        nullable=False,
+    )
+    confidence_explanation: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )
+    critic_objections: Mapped[list[str]] = mapped_column(
+        JSONB,
+        default=list,
+        server_default="[]",
+        nullable=False,
+    )
+    critic_verdict_changed: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
     # "ai" or "template" (rule fallback); NULL for records made before v3 (v3 P0.3)
     generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
 

@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CompetitorItem(BaseModel):
@@ -37,11 +37,48 @@ class ValidationReportResponse(BaseModel):
     demand_summary: str = ""
     pricing_insight: str = ""
     reasoning: str = ""
+    what_we_could_not_verify: list[str] = Field(
+        default_factory=list,
+        description="List of factual assumptions or localized details that could not be independently verified.",
+    )
+    sources_consulted: list[str] = Field(
+        default_factory=list,
+        description="Public market sources, directories, or platforms evaluated during validation.",
+    )
+    confidence_explanation: str = Field(
+        default="",
+        description="Explicit explanation of why this confidence level was assigned.",
+    )
+    critic_objections: list[str] = Field(
+        default_factory=list,
+        description="Concerns and challenges raised by the Critic agent during the review pass.",
+    )
+    critic_verdict_changed: bool = Field(
+        default=False,
+        description="Whether the Critic agent caused the initial confidence rating to be downgraded.",
+    )
     generated_by: Literal["ai", "template"] | None = Field(
         default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
     )
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime | None = None
+
+    @field_validator(
+        "what_we_could_not_verify", "sources_consulted", "critic_objections", mode="before"
+    )
+    @classmethod
+    def _none_to_empty_list(cls, v: Any) -> Any:
+        return [] if v is None else v
+
+    @field_validator("confidence_explanation", mode="before")
+    @classmethod
+    def _none_to_empty_str(cls, v: Any) -> Any:
+        return "" if v is None else v
+
+    @field_validator("critic_verdict_changed", mode="before")
+    @classmethod
+    def _none_to_false(cls, v: Any) -> Any:
+        return False if v is None else v
 
 
 class GenerateValidationReportRequest(BaseModel):

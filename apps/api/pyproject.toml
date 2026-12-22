@@ -19,6 +19,7 @@ dependencies = [
     "python-multipart>=0.0.12",
     "psycopg[binary]>=3.2.0",
     "email-validator>=2.2.0",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]
@@ -48,6 +49,9 @@ ignore = ["S101", "B008", "E501"]  # allow assert in tests, allow FastAPI Depend
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]
+# Urdu and Arabic-Indic digits are real input data here, not look-alike typos.
+"app/services/vision_metrics.py" = ["RUF001"]
+"tests/test_v3_phase8.py" = ["RUF001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

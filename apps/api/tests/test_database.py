@@ -19,6 +19,8 @@ def test_models_metadata_has_all_phase0_tables() -> None:
         "settings",
         "businesses",
         "products",
+        "orders",
+        "mentorships",
         "onboarding_messages",
     }
     registered_tables = set(Base.metadata.tables.keys())
@@ -79,7 +81,7 @@ def test_alembic_migration_tree() -> None:
     alembic_cfg.set_main_option("script_location", str(base_dir / "migrations"))
     script = ScriptDirectory.from_config(alembic_cfg)
     head_rev = script.get_current_head()
-    assert head_rev == "0018_content_item_versions"
+    assert head_rev == "0028_schema_drift"
 
 
 def test_alembic_revision_ids_fit_version_column() -> None:

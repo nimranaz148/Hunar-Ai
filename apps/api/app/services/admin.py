@@ -18,14 +18,18 @@ from app.auth.password import hash_password
 from app.core.audit import record_audit_log
 from app.models.agent import AgentRun, AgentStep
 from app.models.audit import AuditLog
+from app.models.booking import Booking, PaymentLedger, PaymentSim
 from app.models.feature_flag import FeatureFlag
-from app.models.mentor import MentorProfile
+from app.models.mentor import MentorProfile, MentorVerificationCheck
 from app.models.settings import Setting
 from app.models.user import RefreshToken, User
 from app.schemas.admin import (
     AdminCreateUserRequest,
     AdminUpdateUserRequest,
+    ManualPaymentItemResponse,
     MentorApprovalActionResponse,
+    MentorVerificationCheckItem,
+    PaymentLedgerItemResponse,
     PendingMentorApplicationItem,
     SettingsResponse,
     UpdateSettingsRequest,
@@ -462,8 +466,142 @@ async def toggle_kill_switch(
 
 
 # ---------------------------------------------------------------------------
-# Task 44: Mentor Approval (F-030 / PRD §10 W-006, §13.2)
+# Task 44: Mentor Approval & Verification (F-030 / PRD §10 W-006, §13.2)
 # ---------------------------------------------------------------------------
+REQUIRED_CHECKS = {"email_verified", "identity_checked", "experience_reviewed"}
+ALL_CHECK_KEYS = [
+    "email_verified",
+    "identity_checked",
+    "experience_reviewed",
+    "intro_video_reviewed",
+    "trial_session_passed",
+]
+
+
+async def get_mentor_verification_checks(
+    db: AsyncSession,
+    mentor_id: uuid.UUID,
+) -> list[MentorVerificationCheckItem]:
+    """Retrieve all verification checklist items for a mentor."""
+    profile_stmt = select(MentorProfile).where(
+        or_(MentorProfile.id == mentor_id, MentorProfile.user_id == mentor_id)
+    )
+    profile = (await db.execute(profile_stmt)).scalar_one_or_none()
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Mentor profile not found",
+        )
+
+    checks_stmt = select(MentorVerificationCheck).where(
+        MentorVerificationCheck.mentor_id == profile.id
+    )
+    checks = {c.check_key: c for c in (await db.execute(checks_stmt)).scalars().all()}
+
+    items: list[MentorVerificationCheckItem] = []
+    for key in ALL_CHECK_KEYS:
+        if key in checks:
+            c = checks[key]
+            items.append(
+                MentorVerificationCheckItem(
+                    check_key=c.check_key,
+                    status=c.status,
+                    notes=c.note,
+                    verified_by=c.checked_by,
+                    verified_at=c.checked_at,
+                )
+            )
+        else:
+            items.append(
+                MentorVerificationCheckItem(
+                    check_key=key,
+                    status="pending",
+                    notes=None,
+                    verified_by=None,
+                    verified_at=None,
+                )
+            )
+    return items
+
+
+async def update_mentor_verification_check(
+    db: AsyncSession,
+    *,
+    mentor_id: uuid.UUID,
+    check_key: str,
+    status_val: str,
+    notes: str | None = None,
+    actor_id: uuid.UUID,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> MentorVerificationCheckItem:
+    """Update or insert a mentor verification check and log audit event."""
+    if check_key not in ALL_CHECK_KEYS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid check key '{check_key}'. Must be one of {ALL_CHECK_KEYS}",
+        )
+
+    profile_stmt = select(MentorProfile).where(
+        or_(MentorProfile.id == mentor_id, MentorProfile.user_id == mentor_id)
+    )
+    profile = (await db.execute(profile_stmt)).scalar_one_or_none()
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Mentor profile not found",
+        )
+
+    check_stmt = select(MentorVerificationCheck).where(
+        MentorVerificationCheck.mentor_id == profile.id,
+        MentorVerificationCheck.check_key == check_key,
+    )
+    check = (await db.execute(check_stmt)).scalar_one_or_none()
+    now = datetime.now(UTC)
+
+    old_status = check.status if check else "pending"
+    old_notes = check.note if check else None
+
+    if not check:
+        check = MentorVerificationCheck(
+            mentor_id=profile.id,
+            check_key=check_key,
+            status=status_val,
+            note=notes,
+            checked_by=actor_id,
+            checked_at=now,
+        )
+        db.add(check)
+    else:
+        check.status = status_val
+        check.note = notes
+        check.checked_by = actor_id
+        check.checked_at = now
+
+    await record_audit_log(
+        db=db,
+        actor_id=actor_id,
+        action="mentor.verification_check.updated",
+        target_type="mentor_verification_check",
+        target_id=f"{profile.id}:{check_key}",
+        ip=ip,
+        user_agent=user_agent,
+        before={"check_key": check_key, "status": old_status, "notes": old_notes},
+        after={"check_key": check_key, "status": status_val, "notes": notes},
+    )
+
+    await db.commit()
+    await db.refresh(check)
+
+    return MentorVerificationCheckItem(
+        check_key=check.check_key,
+        status=check.status,
+        notes=check.note,
+        verified_by=check.checked_by,
+        verified_at=check.checked_at,
+    )
+
+
 async def list_pending_mentors(
     db: AsyncSession,
 ) -> list[PendingMentorApplicationItem]:
@@ -483,6 +621,48 @@ async def list_pending_mentors(
     result = await db.execute(stmt)
     profiles = result.scalars().all()
 
+    profile_ids = [p.id for p in profiles]
+    checks_by_mentor: dict[uuid.UUID, list[MentorVerificationCheckItem]] = {
+        pid: [] for pid in profile_ids
+    }
+
+    if profile_ids:
+        checks_stmt = select(MentorVerificationCheck).where(
+            MentorVerificationCheck.mentor_id.in_(profile_ids)
+        )
+        db_checks = (await db.execute(checks_stmt)).scalars().all()
+        checks_map: dict[tuple[uuid.UUID, str], MentorVerificationCheck] = {
+            (c.mentor_id, c.check_key): c
+            for c in db_checks
+            if hasattr(c, "mentor_id") and hasattr(c, "check_key")
+        }
+
+        for pid in profile_ids:
+            mentor_checks: list[MentorVerificationCheckItem] = []
+            for key in ALL_CHECK_KEYS:
+                c = checks_map.get((pid, key))
+                if c:
+                    mentor_checks.append(
+                        MentorVerificationCheckItem(
+                            check_key=c.check_key,
+                            status=c.status,
+                            notes=c.note,
+                            verified_by=c.checked_by,
+                            verified_at=c.checked_at,
+                        )
+                    )
+                else:
+                    mentor_checks.append(
+                        MentorVerificationCheckItem(
+                            check_key=key,
+                            status="pending",
+                            notes=None,
+                            verified_by=None,
+                            verified_at=None,
+                        )
+                    )
+            checks_by_mentor[pid] = mentor_checks
+
     items: list[PendingMentorApplicationItem] = []
     for p in profiles:
         user = p.user
@@ -499,6 +679,11 @@ async def list_pending_mentors(
                 avatar_url=p.avatar_url,
                 user_status=user.status if user else "pending",
                 mentor_status=p.status,
+                years_of_experience=p.years_of_experience,
+                outcome_statement=p.outcome_statement,
+                intro_video_url=p.intro_video_url,
+                portfolio_links=p.portfolio_links or [],
+                checks=checks_by_mentor.get(p.id, []),
                 created_at=p.created_at,
             )
         )
@@ -513,7 +698,7 @@ async def approve_mentor(
     ip: str | None = None,
     user_agent: str | None = None,
 ) -> MentorApprovalActionResponse:
-    """Approve a mentor application: activates user and mentor profile, records mentor.approved audit event (F-030 / W-006)."""
+    """Approve a mentor application: blocked if required checks have not passed."""
     stmt = (
         select(MentorProfile)
         .options(selectinload(MentorProfile.user))
@@ -531,6 +716,23 @@ async def approve_mentor(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Mentor profile not found",
+        )
+
+    # Check required verification checklist items
+    checks_stmt = select(MentorVerificationCheck).where(
+        MentorVerificationCheck.mentor_id == profile.id
+    )
+    checks_result = await db.execute(checks_stmt)
+    passed_keys = {c.check_key for c in checks_result.scalars().all() if c.status == "passed"}
+    missing_required = REQUIRED_CHECKS - passed_keys
+
+    if missing_required:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Mentor approval blocked: All required verification checks must pass before approval. "
+                f"Missing or unpassed: {', '.join(sorted(missing_required))}"
+            ),
         )
 
     old_status = profile.status
@@ -558,6 +760,325 @@ async def approve_mentor(
         status="active",
         message="Mentor application approved successfully. Pro panel unlocked.",
     )
+
+
+# ---------------------------------------------------------------------------
+# Manual Payments & Ledger Operations (Hunar v3 Phase 3)
+# ---------------------------------------------------------------------------
+async def list_manual_payments(
+    db: AsyncSession,
+) -> list[ManualPaymentItemResponse]:
+    """Retrieve all bookings with manual payment mode, receipts, or pending payouts."""
+    stmt = (
+        select(Booking)
+        .options(
+            selectinload(Booking.service),
+            selectinload(Booking.mentor).selectinload(MentorProfile.user),
+            selectinload(Booking.entrepreneur),
+            selectinload(Booking.payment),
+        )
+        .where(
+            or_(
+                Booking.payment_mode == "manual",
+                Booking.receipt_status != "none",
+                Booking.status == "completed",
+            )
+        )
+        .order_by(Booking.created_at.desc())
+    )
+    result = await db.execute(stmt)
+    bookings = result.scalars().all()
+
+    items: list[ManualPaymentItemResponse] = []
+    for b in bookings:
+        items.append(
+            ManualPaymentItemResponse(
+                booking_id=b.id,
+                entrepreneur_id=b.entrepreneur_id,
+                entrepreneur_name=b.entrepreneur.name if b.entrepreneur else "Mentee",
+                mentor_id=b.mentor_id,
+                mentor_name=b.mentor.user.name if b.mentor and b.mentor.user else "Mentor",
+                service_title=b.service.title if b.service else "Service",
+                amount_pkr=b.payment.amount_pkr
+                if b.payment
+                else (b.service.price_pkr if b.service else 0),
+                scheduled_at=b.scheduled_at,
+                booking_status=b.status,
+                payment_mode=b.payment_mode,
+                receipt_url=b.receipt_url,
+                receipt_status=b.receipt_status,
+                receipt_note=b.receipt_note,
+                receipt_uploaded_at=b.receipt_uploaded_at,
+                payment_status=b.payment.status if b.payment else None,
+                created_at=b.created_at,
+            )
+        )
+    return items
+
+
+async def confirm_manual_payment(
+    db: AsyncSession,
+    *,
+    booking_id: uuid.UUID,
+    note: str | None = None,
+    actor_id: uuid.UUID,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> ManualPaymentItemResponse:
+    """Admin confirms a mentee's manual payment receipt, holding funds and recording in ledger."""
+    stmt = (
+        select(Booking)
+        .options(
+            selectinload(Booking.service),
+            selectinload(Booking.mentor).selectinload(MentorProfile.user),
+            selectinload(Booking.entrepreneur),
+            selectinload(Booking.payment),
+        )
+        .where(Booking.id == booking_id)
+    )
+    res = await db.execute(stmt)
+    booking = res.scalar_one_or_none()
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+
+    now = datetime.now(UTC)
+    old_receipt_status = booking.receipt_status
+    booking.receipt_status = "confirmed"
+    if note:
+        booking.receipt_note = note
+
+    amount = (
+        booking.payment.amount_pkr
+        if booking.payment
+        else (booking.service.price_pkr if booking.service else 0)
+    )
+
+    if not booking.payment:
+        payment = PaymentSim(
+            id=uuid.uuid4(),
+            booking_id=booking.id,
+            amount_pkr=amount,
+            status="held",
+            created_at=now,
+        )
+        db.add(payment)
+        booking.payment = payment
+    else:
+        booking.payment.status = "held"
+
+    ledger_entry = PaymentLedger(
+        booking_id=booking.id,
+        kind="charge",
+        amount_pkr=amount,
+        fee_pkr=0,
+        reference=note or "Manual receipt confirmed by admin",
+        status="held",
+        created_by=actor_id,
+        created_at=now,
+    )
+    db.add(ledger_entry)
+
+    await record_audit_log(
+        db=db,
+        actor_id=actor_id,
+        action="payment.receipt.confirmed",
+        target_type="booking",
+        target_id=str(booking.id),
+        ip=ip,
+        user_agent=user_agent,
+        before={"receipt_status": old_receipt_status},
+        after={"receipt_status": "confirmed", "payment_status": "held", "amount_pkr": amount},
+    )
+
+    await db.commit()
+    await db.refresh(booking)
+
+    return ManualPaymentItemResponse(
+        booking_id=booking.id,
+        entrepreneur_id=booking.entrepreneur_id,
+        entrepreneur_name=booking.entrepreneur.name if booking.entrepreneur else "Mentee",
+        mentor_id=booking.mentor_id,
+        mentor_name=booking.mentor.user.name
+        if booking.mentor and booking.mentor.user
+        else "Mentor",
+        service_title=booking.service.title if booking.service else "Service",
+        amount_pkr=amount,
+        scheduled_at=booking.scheduled_at,
+        booking_status=booking.status,
+        payment_mode=booking.payment_mode,
+        receipt_url=booking.receipt_url,
+        receipt_status=booking.receipt_status,
+        receipt_note=booking.receipt_note,
+        receipt_uploaded_at=booking.receipt_uploaded_at,
+        payment_status=booking.payment.status if booking.payment else "held",
+        created_at=booking.created_at,
+    )
+
+
+async def reject_manual_payment(
+    db: AsyncSession,
+    *,
+    booking_id: uuid.UUID,
+    reason: str,
+    actor_id: uuid.UUID,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> ManualPaymentItemResponse:
+    """Admin rejects a mentee's manual payment receipt with a reason note."""
+    stmt = (
+        select(Booking)
+        .options(
+            selectinload(Booking.service),
+            selectinload(Booking.mentor).selectinload(MentorProfile.user),
+            selectinload(Booking.entrepreneur),
+            selectinload(Booking.payment),
+        )
+        .where(Booking.id == booking_id)
+    )
+    res = await db.execute(stmt)
+    booking = res.scalar_one_or_none()
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+
+    old_receipt_status = booking.receipt_status
+    booking.receipt_status = "rejected"
+    booking.receipt_note = reason
+
+    await record_audit_log(
+        db=db,
+        actor_id=actor_id,
+        action="payment.receipt.rejected",
+        target_type="booking",
+        target_id=str(booking.id),
+        ip=ip,
+        user_agent=user_agent,
+        before={"receipt_status": old_receipt_status},
+        after={"receipt_status": "rejected", "reason": reason},
+    )
+
+    await db.commit()
+    await db.refresh(booking)
+
+    amount = (
+        booking.payment.amount_pkr
+        if booking.payment
+        else (booking.service.price_pkr if booking.service else 0)
+    )
+
+    return ManualPaymentItemResponse(
+        booking_id=booking.id,
+        entrepreneur_id=booking.entrepreneur_id,
+        entrepreneur_name=booking.entrepreneur.name if booking.entrepreneur else "Mentee",
+        mentor_id=booking.mentor_id,
+        mentor_name=booking.mentor.user.name
+        if booking.mentor and booking.mentor.user
+        else "Mentor",
+        service_title=booking.service.title if booking.service else "Service",
+        amount_pkr=amount,
+        scheduled_at=booking.scheduled_at,
+        booking_status=booking.status,
+        payment_mode=booking.payment_mode,
+        receipt_url=booking.receipt_url,
+        receipt_status=booking.receipt_status,
+        receipt_note=booking.receipt_note,
+        receipt_uploaded_at=booking.receipt_uploaded_at,
+        payment_status=booking.payment.status if booking.payment else None,
+        created_at=booking.created_at,
+    )
+
+
+async def mark_manual_payout(
+    db: AsyncSession,
+    *,
+    booking_id: uuid.UUID,
+    reference: str,
+    note: str | None = None,
+    actor_id: uuid.UUID,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> ManualPaymentItemResponse:
+    """Admin marks payout disbursement to mentor with transaction reference number."""
+    stmt = (
+        select(Booking)
+        .options(
+            selectinload(Booking.service),
+            selectinload(Booking.mentor).selectinload(MentorProfile.user),
+            selectinload(Booking.entrepreneur),
+            selectinload(Booking.payment),
+        )
+        .where(Booking.id == booking_id)
+    )
+    res = await db.execute(stmt)
+    booking = res.scalar_one_or_none()
+    if not booking:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+
+    amount = (
+        booking.payment.amount_pkr
+        if booking.payment
+        else (booking.service.price_pkr if booking.service else 0)
+    )
+    now = datetime.now(UTC)
+
+    if booking.payment:
+        booking.payment.status = "released"
+
+    ledger_entry = PaymentLedger(
+        booking_id=booking.id,
+        kind="payout",
+        amount_pkr=amount,
+        fee_pkr=0,
+        reference=reference,
+        status="paid",
+        created_by=actor_id,
+        created_at=now,
+    )
+    db.add(ledger_entry)
+
+    await record_audit_log(
+        db=db,
+        actor_id=actor_id,
+        action="payment.payout.marked",
+        target_type="booking",
+        target_id=str(booking.id),
+        ip=ip,
+        user_agent=user_agent,
+        after={"reference": reference, "amount_pkr": amount, "fee_pkr": 0, "status": "paid"},
+    )
+
+    await db.commit()
+    await db.refresh(booking)
+
+    return ManualPaymentItemResponse(
+        booking_id=booking.id,
+        entrepreneur_id=booking.entrepreneur_id,
+        entrepreneur_name=booking.entrepreneur.name if booking.entrepreneur else "Mentee",
+        mentor_id=booking.mentor_id,
+        mentor_name=booking.mentor.user.name
+        if booking.mentor and booking.mentor.user
+        else "Mentor",
+        service_title=booking.service.title if booking.service else "Service",
+        amount_pkr=amount,
+        scheduled_at=booking.scheduled_at,
+        booking_status=booking.status,
+        payment_mode=booking.payment_mode,
+        receipt_url=booking.receipt_url,
+        receipt_status=booking.receipt_status,
+        receipt_note=booking.receipt_note,
+        receipt_uploaded_at=booking.receipt_uploaded_at,
+        payment_status=booking.payment.status if booking.payment else "released",
+        created_at=booking.created_at,
+    )
+
+
+async def list_payment_ledger(
+    db: AsyncSession,
+) -> list[PaymentLedgerItemResponse]:
+    """Retrieve full chronological payment ledger for audits."""
+    stmt = select(PaymentLedger).order_by(PaymentLedger.created_at.desc())
+    res = await db.execute(stmt)
+    entries = res.scalars().all()
+    return [PaymentLedgerItemResponse.model_validate(e) for e in entries]
 
 
 async def decline_mentor(

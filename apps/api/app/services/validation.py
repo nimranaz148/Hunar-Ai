@@ -86,6 +86,11 @@ async def generate_or_get_validation_report(
         existing_report.demand_summary = agent_output.demand_summary
         existing_report.pricing_insight = agent_output.pricing_insight
         existing_report.reasoning = agent_output.reasoning
+        existing_report.what_we_could_not_verify = agent_output.what_we_could_not_verify
+        existing_report.sources_consulted = agent_output.sources_consulted
+        existing_report.confidence_explanation = agent_output.confidence_explanation
+        existing_report.critic_objections = agent_output.critic_objections
+        existing_report.critic_verdict_changed = agent_output.critic_verdict_changed
         existing_report.generated_by = generated_by
         existing_report.updated_at = datetime.now(UTC)
         report = existing_report
@@ -100,6 +105,11 @@ async def generate_or_get_validation_report(
             demand_summary=agent_output.demand_summary,
             pricing_insight=agent_output.pricing_insight,
             reasoning=agent_output.reasoning,
+            what_we_could_not_verify=agent_output.what_we_could_not_verify,
+            sources_consulted=agent_output.sources_consulted,
+            confidence_explanation=agent_output.confidence_explanation,
+            critic_objections=agent_output.critic_objections,
+            critic_verdict_changed=agent_output.critic_verdict_changed,
             generated_by=generated_by,
             created_at=datetime.now(UTC),
         )

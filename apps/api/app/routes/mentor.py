@@ -26,6 +26,7 @@ from app.schemas.mentor import (
     MentorServiceUpdateRequest,
     MentorSummaryResponse,
 )
+from app.schemas.stats import FounderStatsResponse, MentorStatsResponse
 from app.services.feature_flags import require_feature
 from app.services.mentor import (
     create_my_service,
@@ -34,6 +35,7 @@ from app.services.mentor import (
     get_mentor_earnings,
     get_mentor_mentee_detail,
     get_mentor_mentees,
+    get_mentor_profile_by_id,
     get_my_availability,
     get_my_mentor_profile,
     get_service_by_id,
@@ -76,12 +78,21 @@ async def browse_services(
     search: Annotated[
         str | None, Query(description="Search keyword in title, description, mentor name")
     ] = None,
+    hide_demo: Annotated[bool, Query(description="Hide demo-seeded mentors")] = False,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PaginatedResponse[MentorServiceItemResponse]:
     """Retrieve paginated active mentor services with filters."""
+    user_is_pilot = False
+    if current_user.program_id:
+        from app.models.program import Program
+
+        prog = await db.get(Program, current_user.program_id)
+        if prog and getattr(prog, "is_pilot", False):
+            user_is_pilot = True
+
     items, total = await list_active_services(
         db,
         niche=niche,
@@ -89,6 +100,7 @@ async def browse_services(
         max_price=max_price,
         city=city,
         search=search,
+        hide_demo=hide_demo or user_is_pilot,
         page=page,
         page_size=page_size,
     )
@@ -126,14 +138,24 @@ async def get_service(
     summary="Browse active mentors",
 )
 async def browse_mentors(
+    hide_demo: Annotated[bool, Query(description="Hide demo-seeded mentors")] = False,
     page: Annotated[int, Query(ge=1, description="Page number")] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, description="Items per page")] = 20,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PaginatedResponse[MentorSummaryResponse]:
     """Retrieve paginated active mentors."""
+    user_is_pilot = False
+    if current_user.program_id:
+        from app.models.program import Program
+
+        prog = await db.get(Program, current_user.program_id)
+        if prog and getattr(prog, "is_pilot", False):
+            user_is_pilot = True
+
     items, total = await list_active_mentors(
         db,
+        hide_demo=hide_demo or user_is_pilot,
         page=page,
         page_size=page_size,
     )
@@ -358,3 +380,96 @@ async def get_own_earnings(
 ) -> MentorEarningsResponse:
     """Retrieve earnings report with KPIs, monthly trend, and transaction ledger for the authenticated mentor."""
     return await get_mentor_earnings(db, current_user=current_user, period=period)
+
+
+@mentors_router.get(
+    "/{mentor_id}",
+    response_model=MentorProfileResponse,
+    summary="Get public mentor profile by ID with verification badges (v3 Phase 3)",
+)
+async def get_public_mentor_profile(
+    mentor_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> MentorProfileResponse:
+    """Retrieve active mentor profile with verified checks and structured experience."""
+    return await get_mentor_profile_by_id(db, mentor_id=mentor_id)
+
+
+# ---------------------------------------------------------------------------
+# Task 100: Track Record and Tier Stats (v3 Phase 6)
+# ---------------------------------------------------------------------------
+@mentors_router.get(
+    "/{mentor_id}/stats",
+    response_model=MentorStatsResponse,
+    summary="Get mentor track record and tier stats (v3 Phase 6 Task 100, 101)",
+)
+async def get_mentor_stats(
+    mentor_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> MentorStatsResponse:
+    """Retrieve server-computed verified history, sessions, repeat rate, rating, and tier for a mentor."""
+    from app.services.stats import compute_mentor_stats, to_mentor_stats_response
+
+    stats = await compute_mentor_stats(db, mentor_id=mentor_id)
+    return to_mentor_stats_response(stats)
+
+
+# ---------------------------------------------------------------------------
+# Task 100: Founder Record (v3 Phase 6)
+# ---------------------------------------------------------------------------
+founders_router = APIRouter(
+    prefix="/api/v1/founders",
+    tags=["founders"],
+)
+
+
+@founders_router.get(
+    "/me/record",
+    response_model=FounderStatsResponse,
+    summary="Get entrepreneur founder record (v3 Phase 6 Task 100)",
+)
+async def get_my_founder_record(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("entrepreneur", "super_admin")),
+) -> FounderStatsResponse:
+    """Retrieve verified founder record for the authenticated entrepreneur."""
+    from app.services.stats import compute_founder_stats
+
+    stats = await compute_founder_stats(db, entrepreneur_id=current_user.id)
+    return FounderStatsResponse.model_validate(stats)
+
+
+@founders_router.get(
+    "/{entrepreneur_id}/record",
+    response_model=FounderStatsResponse,
+    summary="Get entrepreneur founder record for booked mentor (v3 Phase 6 Task 100)",
+)
+async def get_entrepreneur_founder_record(
+    entrepreneur_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FounderStatsResponse:
+    """Retrieve verified founder record for an entrepreneur if booked or super_admin."""
+    from app.services.stats import compute_founder_stats
+
+    # Ensure requester is super_admin, the entrepreneur herself, or a mentor who has a booking with her
+    if current_user.role != "super_admin" and current_user.id != entrepreneur_id:
+        from sqlalchemy import select
+
+        from app.models.booking import Booking
+
+        b_query = select(Booking).where(
+            Booking.entrepreneur_id == entrepreneur_id,
+            Booking.mentor.has(user_id=current_user.id),
+        )
+        b_res = await db.execute(b_query)
+        if not b_res.scalars().first():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: only booked mentors or super admins can view founder records",
+            )
+
+    stats = await compute_founder_stats(db, entrepreneur_id=entrepreneur_id)
+    return FounderStatsResponse.model_validate(stats)

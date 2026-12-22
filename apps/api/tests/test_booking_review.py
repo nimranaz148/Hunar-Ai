@@ -132,6 +132,7 @@ def completed_booking(
         mentor_id=mentor_profile.id,
         entrepreneur_id=entrepreneur_user.id,
         status="completed",
+        delivered=True,
         notes="Need help with cost sheets.",
         session_notes="Discussed fabric margins, target minimum 35% margin.",
         scheduled_at=datetime(2026, 10, 5, 10, 0, tzinfo=UTC),

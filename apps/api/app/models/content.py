@@ -1,7 +1,8 @@
 """Content domain database models: ContentCalendar, ContentItem, and ResearchReport (PRD §12.1, §12.3, §36.15, §36.16, F-010, F-011, F-012, F-014)."""
 
+import datetime as dt
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
@@ -96,7 +97,7 @@ class ContentItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
     )
     day: Mapped[int] = mapped_column(Integer, nullable=False)
-    date: Mapped[date] = mapped_column(Date, nullable=False)
+    date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     platform: Mapped[list[str]] = mapped_column(JSONB, server_default="[]", nullable=False)
     format: Mapped[str] = mapped_column(String(30), nullable=False)
     pillar: Mapped[str] = mapped_column(String(50), nullable=False)

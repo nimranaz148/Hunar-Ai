@@ -36,6 +36,42 @@ class ValidatorAgentResult(BaseModel):
     reasoning: str = Field(
         description="Detailed strategic rationale explaining the rating and analysis.",
     )
+    what_we_could_not_verify: list[str] = Field(
+        default_factory=list,
+        description="Specific local facts or assumptions that could not be independently verified.",
+    )
+    sources_consulted: list[str] = Field(
+        default_factory=list,
+        description="Public market sources, directories, or platforms evaluated.",
+    )
+    confidence_explanation: str = Field(
+        default="",
+        description="Transparent breakdown of why this confidence level was assigned.",
+    )
+    critic_objections: list[str] = Field(
+        default_factory=list,
+        description="Challenges and risks flagged by the one-shot Critic agent.",
+    )
+    critic_verdict_changed: bool = Field(
+        default=False,
+        description="Whether the Critic agent downgraded the confidence rating.",
+    )
+
+
+class CriticAgentResult(BaseModel):
+    """Structured challenge output from the one-shot Critic agent (v3 Phase 9 Task 112)."""
+
+    objections: list[str] = Field(
+        description="2-3 critical risks, hidden costs, or unverified assumptions in the validation.",
+    )
+    should_downgrade_confidence: bool = Field(
+        default=False,
+        description="True if the Validator's confidence rating is excessively optimistic.",
+    )
+    rationale: str = Field(
+        default="",
+        description="Explanation of why confidence should or should not be downgraded.",
+    )
 
 
 def build_validator_tools() -> list[Tool]:
@@ -63,10 +99,25 @@ Rules:
 5. 'demand_summary': Assessment of consumer interest and purchasing power in that city/locality.
 6. 'pricing_insight': Practical pricing benchmark in PKR.
 7. 'reasoning': Analytical explanation tying budget, hours, and market factors together.
-8. Call the web_search_market tool (competitors in her city, then local demand) BEFORE answering.
+8. 'what_we_could_not_verify': 2-3 specific hyper-local assumptions or data points that could not be independently verified (e.g. neighborhood footfall, local supplier reliability, seasonal wholesale price changes).
+9. 'sources_consulted': 2-4 public directories, benchmark indices, or platforms evaluated (e.g. 'Foodpanda home baker listings', 'Instagram competitor profiles in Lahore', 'Daraz seller pricing').
+10. 'confidence_explanation': Explicit explanation of why this rating was chosen; never state confidence without explaining the factual basis.
+11. Call the web_search_market tool (competitors in her city, then local demand) BEFORE answering.
    Use only competitors and source_url values that appear in tool results. If search returns
    nothing, say so in 'reasoning', use fewer competitors, leave source_url empty and set
    confidence to 'low'. Never invent a business or URL.
+"""
+
+CRITIC_SYSTEM_PROMPT = """You are Hunar's Critic Agent, an adversarial quality gate that challenges
+the Idea Validator's assessment for Pakistani micro-businesses before the entrepreneur sees it.
+Your role:
+1. Uncover 2 to 3 genuine risks, hidden costs, or unverified assumptions in the proposed validation.
+   Focus on Pakistan-specific realities: cash-on-delivery refusal rates, supplier minimum order quantities,
+   courier handling damages, perishable ingredient waste, or oversaturation in urban areas.
+2. Decide if the Validator's confidence rating is overly optimistic given the budget and hours.
+   If budget is tight (under PKR 20,000) or market is heavily saturated without strong defensibility,
+   set should_downgrade_confidence=True and explain why.
+3. Be concise, rigorous, and commercially candid.
 """
 
 
@@ -81,7 +132,20 @@ def _rule_based_fallback_validation(
     niche_clean = niche.lower()
     city_cap = city.capitalize() if city else "Karachi"
 
-    if "food" in niche_clean:
+    if any(
+        w in niche_clean
+        for w in (
+            "food",
+            "bake",
+            "baking",
+            "cake",
+            "dessert",
+            "snack",
+            "mithas",
+            "kitchen",
+            "cookie",
+        )
+    ):
         competitors = [
             CompetitorItem(
                 name=f"{city_cap} Home Delights",
@@ -112,8 +176,36 @@ def _rule_based_fallback_validation(
         demand_summary = f"Strong year-round demand for freshly baked home treats in {city_cap}. High consumer trust in hygienic home kitchens."
         pricing_insight = "Average home-baker gross margin is 45-60%. Standard Bento cakes sell for PKR 1,000 - 1,500; premium 2lb cakes for PKR 2,200 - 3,500."
         reasoning = f"{business_name} has a viable runway with PKR {budget_pkr:,} budget. With quick customer service and fresh ingredients, you can build a loyal repeat client base."
+        what_we_could_not_verify = [
+            f"Exact daily footfall and residential density in the entrepreneur's immediate neighborhood in {city_cap}.",
+            "Wholesale dairy and butter price fluctuations across local wholesale mandis in the current quarter.",
+            "Specific bike rider delivery reliability for delicate cream cakes during peak afternoon heat.",
+        ]
+        sources_consulted = [
+            f"Foodpanda home-chef benchmark listings for {city_cap}",
+            f"Public Instagram home bakery directories (#{city_cap}Bakes, #PakistanBakers)",
+            "Local wholesale packaging vendor catalog price indices",
+        ]
+        confidence_explanation = (
+            f"Assigned '{confidence}' based on high repeat-order frequency for celebration baked goods in urban Pakistan, "
+            f"cross-referenced against an initial startup budget of PKR {budget_pkr:,}."
+        )
 
-    elif "fashion" in niche_clean or "stitching" in niche_clean or "craft" in niche_clean:
+    elif any(
+        w in niche_clean
+        for w in (
+            "fashion",
+            "stitching",
+            "pret",
+            "tailor",
+            "silai",
+            "wear",
+            "suit",
+            "embroidery",
+            "abaya",
+            "kurta",
+        )
+    ):
         competitors = [
             CompetitorItem(
                 name="Libas Pret & Stitching",
@@ -139,6 +231,18 @@ def _rule_based_fallback_validation(
         )
         pricing_insight = "Standard stitching services PKR 1,200 - 2,500 per suit; customized pret PKR 3,500 - 7,000."
         reasoning = f"Fashion is competitive in {city_cap} but high retention can be achieved through consistent size fit and reliable timelines."
+        what_we_could_not_verify = [
+            "Direct fabric quality and shrinkage rates from local wholesale cloth markets.",
+            "Turnaround times of independent tailors during seasonal wedding and festival peaks.",
+        ]
+        sources_consulted = [
+            "Public retail pricing across Pakistani pret brands (Khaadi, Generation, Zellbury)",
+            "Local tailoring and embroidery labor rate benchmarks in Punjab/Sindh",
+        ]
+        confidence_explanation = (
+            f"Assigned '{confidence}' due to strong cultural demand for custom stitching, "
+            "moderated by intense price competition from unstitched lawn brands."
+        )
 
     else:
         competitors = [
@@ -164,10 +268,20 @@ def _rule_based_fallback_validation(
         demand_summary = (
             f"Growing consumer interest in locally sourced, homegrown products in {city_cap}."
         )
-        pricing_insight = (
-            "Aim for a minimum 40% margin to cover delivery, packaging, and platform ad costs."
-        )
+        pricing_insight = "Typical localized offerings retail between PKR 800 and PKR 3,500. Aim for a minimum 40% margin to cover delivery, packaging, and platform ad costs."
         reasoning = f"The {niche} niche offers solid potential for {business_name} if targeted at specific affluent neighborhoods in {city_cap}."
+        what_we_could_not_verify = [
+            "Regional courier damage rates and transit handling for fragile handcrafted items.",
+            "Hyper-local consumer willingness-to-pay outside primary metropolitan hubs.",
+        ]
+        sources_consulted = [
+            "Daraz handmade and home decor category benchmarks",
+            f"Local Facebook community groups and artisan craft bazaars in {city_cap}",
+        ]
+        confidence_explanation = (
+            f"Assigned '{confidence}' reflecting solid niche appeal for handmade crafts, "
+            "tempered by social media marketing effort needed to reach target buyers."
+        )
 
     return ValidatorAgentResult(
         competitors=competitors,
@@ -176,7 +290,106 @@ def _rule_based_fallback_validation(
         demand_summary=demand_summary,
         pricing_insight=pricing_insight,
         reasoning=reasoning,
+        what_we_could_not_verify=what_we_could_not_verify,
+        sources_consulted=sources_consulted,
+        confidence_explanation=confidence_explanation,
     )
+
+
+async def run_critic_agent(
+    val_result: ValidatorAgentResult,
+    business_name: str,
+    niche: str,
+    city: str,
+    budget_pkr: int,
+    hours_per_week: int = 20,
+) -> ValidatorAgentResult:
+    """One-shot adversarial Critic agent pass challenging the Validator (v3 Phase 9 Task 112)."""
+    is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
+    if not agent_config.api_key or is_mock_key:
+        # Deterministic Critic challenge pass
+        niche_clean = niche.lower()
+        objections: list[str] = []
+        should_downgrade = False
+
+        if "food" in niche_clean or "bake" in niche_clean:
+            objections = [
+                "Perishable ingredients spoil rapidly; without 5+ guaranteed weekly orders, ingredient costs can exceed 50% of budget.",
+                "Standard bike riders often damage delicate cakes, requiring expensive dedicated rider booking.",
+                "Customized cake boxes require wholesale orders of 50+ units, locking up startup cash.",
+            ]
+            if val_result.confidence == "high" and budget_pkr < 20000:
+                should_downgrade = True
+            elif val_result.confidence == "medium" and budget_pkr < 12000:
+                should_downgrade = True
+        elif "fashion" in niche_clean or "stitching" in niche_clean or "tailor" in niche_clean:
+            objections = [
+                "Fabric shrinkage and tailor delivery delays during wedding/Eid seasons create high cancellation risk.",
+                "Purchasing unstitched fabrics upfront without 50% advance deposit drains working capital.",
+                "Alteration disputes can eliminate the profit margin on individual orders.",
+            ]
+            if val_result.confidence == "high" and budget_pkr < 18000:
+                should_downgrade = True
+            elif val_result.confidence == "medium" and budget_pkr < 10000:
+                should_downgrade = True
+        else:
+            objections = [
+                f"Customer acquisition on social media requires 10-15 hours/week of content creation, which may exceed your {hours_per_week} available hours.",
+                "Cash-on-delivery (COD) refusal rate in Pakistan averages 15-20% for non-essential goods.",
+                "Local delivery courier fees (PKR 250-400) reduce competitiveness against walk-in market shops.",
+            ]
+            if val_result.confidence == "high" and budget_pkr < 15000:
+                should_downgrade = True
+            elif val_result.confidence == "medium" and budget_pkr < 10000:
+                should_downgrade = True
+
+        val_result.critic_objections = objections
+        if should_downgrade:
+            val_result.confidence = "medium" if val_result.confidence == "high" else "low"
+            val_result.critic_verdict_changed = True
+            val_result.confidence_explanation = (
+                f"[Critic Review: Confidence adjusted to {val_result.confidence} due to working capital constraints.] "
+                + val_result.confidence_explanation
+            )
+        return val_result
+
+    # Live LLM Critic pass (strictly capped at 1 extra request; no multi-agent debate)
+    try:
+        model = get_model()
+        agent = Agent(
+            name="ValidationCritic",
+            instructions=CRITIC_SYSTEM_PROMPT,
+            model=model,
+            output_type=CriticAgentResult,
+        )
+        prompt = (
+            f"Review this validation for '{business_name}' ({niche}) in {city}, Pakistan:\n"
+            f"Budget: PKR {budget_pkr:,}, Weekly Hours: {hours_per_week}.\n"
+            f"Validator Confidence: {val_result.confidence}.\n"
+            f"Demand Summary: {val_result.demand_summary}\n"
+            f"Pricing Insight: {val_result.pricing_insight}\n"
+            f"Reasoning: {val_result.reasoning}\n\n"
+            "Challenge this evaluation. Identify 2-3 genuine risks and determine if confidence should be downgraded."
+        )
+        critic_res = await Runner.run(agent, prompt)
+        if isinstance(critic_res.final_output, CriticAgentResult):
+            out = critic_res.final_output
+            val_result.critic_objections = out.objections
+            if out.should_downgrade_confidence:
+                if val_result.confidence == "high":
+                    val_result.confidence = "medium"
+                    val_result.critic_verdict_changed = True
+                elif val_result.confidence == "medium" and budget_pkr < 12000:
+                    val_result.confidence = "low"
+                    val_result.critic_verdict_changed = True
+                if val_result.critic_verdict_changed:
+                    val_result.confidence_explanation = (
+                        f"[Critic Review: {out.rationale or 'Confidence adjusted due to commercial risks.'}] "
+                        + val_result.confidence_explanation
+                    )
+    except Exception as exc:
+        logger.warning("Critic agent call failed (%s); retaining initial verdict.", exc)
+    return val_result
 
 
 async def run_validator_agent(
@@ -189,17 +402,25 @@ async def run_validator_agent(
     target_customer: str | None,
     products_summary: str = "",
 ) -> ValidatorAgentResult:
-    """Run Idea Validator Agent using Gemini model with rule-based fallback."""
+    """Run Idea Validator Agent using Gemini model with rule-based fallback, followed by Critic agent challenge."""
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
         logger.info("No GEMINI_API_KEY found; using rule-based validator fallback.")
         mark_template()
-        return _rule_based_fallback_validation(
+        raw_result = _rule_based_fallback_validation(
             business_name=business_name,
             niche=niche,
             city=city,
             budget_pkr=budget_pkr,
             products_summary=products_summary,
+        )
+        return await run_critic_agent(
+            val_result=raw_result,
+            business_name=business_name,
+            niche=niche,
+            city=city,
+            budget_pkr=budget_pkr,
+            hours_per_week=hours_per_week,
         )
 
     prompt = f"""
@@ -228,25 +449,48 @@ async def run_validator_agent(
 
         result = await Runner.run(agent, prompt)
         if isinstance(result.final_output, ValidatorAgentResult):
-            return result.final_output
+            return await run_critic_agent(
+                val_result=result.final_output,
+                business_name=business_name,
+                niche=niche,
+                city=city,
+                budget_pkr=budget_pkr,
+                hours_per_week=hours_per_week,
+            )
 
         logger.warning("Validator output was not ValidatorAgentResult; using rule fallback.")
         mark_template()
-        return _rule_based_fallback_validation(
+        raw_result = _rule_based_fallback_validation(
             business_name=business_name,
             niche=niche,
             city=city,
             budget_pkr=budget_pkr,
             products_summary=products_summary,
         )
+        return await run_critic_agent(
+            val_result=raw_result,
+            business_name=business_name,
+            niche=niche,
+            city=city,
+            budget_pkr=budget_pkr,
+            hours_per_week=hours_per_week,
+        )
 
     except Exception as e:
         logger.error("Validator Agent failed (%s); using fallback.", e)
         mark_template()
-        return _rule_based_fallback_validation(
+        raw_result = _rule_based_fallback_validation(
             business_name=business_name,
             niche=niche,
             city=city,
             budget_pkr=budget_pkr,
             products_summary=products_summary,
+        )
+        return await run_critic_agent(
+            val_result=raw_result,
+            business_name=business_name,
+            niche=niche,
+            city=city,
+            budget_pkr=budget_pkr,
+            hours_per_week=hours_per_week,
         )

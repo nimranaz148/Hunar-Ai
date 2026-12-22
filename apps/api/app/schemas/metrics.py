@@ -2,13 +2,45 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class ExtractedMetricField(BaseModel):
+    """Single numerical metric field extracted with its model confidence (0.0 to 1.0)."""
+
+    value: int = 0
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class ExtractedPeriodField(BaseModel):
+    """Extracted date field with confidence."""
+
+    value: date | None = None
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class MetricsExtractionResult(BaseModel):
+    """Structured response from vision extraction endpoint (v3 P8 Tasks 108-109)."""
+
+    platform: str = "instagram"
+    period_start: ExtractedPeriodField = Field(default_factory=ExtractedPeriodField)
+    period_end: ExtractedPeriodField = Field(default_factory=ExtractedPeriodField)
+    views: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    reach: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    likes: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    comments: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    shares: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    saves: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    follower_delta: ExtractedMetricField = Field(default_factory=ExtractedMetricField)
+    overall_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    screenshot_url: str
+    requires_confirmation: bool = True
 
 
 class MetricsSnapshotCreate(BaseModel):
-    """Payload for submitting a new manual metrics snapshot (F-015)."""
+    """Payload for submitting a new manual or screenshot metrics snapshot (F-015, v3 P8)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -74,6 +106,18 @@ class MetricsSnapshotCreate(BaseModel):
         ge=0,
         description="Revenue in PKR generated during the period (>= 0)",
     )
+    source: Literal["manual", "screenshot", "meta_api", "order"] = Field(
+        default="manual",
+        description="Provenance of metric data: manual, screenshot, meta_api, or order",
+    )
+    screenshot_url: str | None = Field(
+        default=None,
+        description="Private reference URL of the uploaded insight screenshot if source is screenshot",
+    )
+    extracted_data: dict[str, Any] | None = Field(
+        default=None,
+        description="Raw vision model extraction payloads and confidences for audit",
+    )
 
     @model_validator(mode="after")
     def validate_period_dates(self) -> "MetricsSnapshotCreate":
@@ -104,8 +148,16 @@ class MetricsSnapshotResponse(BaseModel):
     inquiries: int
     orders: int
     revenue_pkr: int
+    source: str = "manual"
+    screenshot_url: str | None = None
+    extracted_data: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime | None = None
+
+    @field_validator("source", mode="before")
+    @classmethod
+    def _none_source_is_manual(cls, v: Any) -> Any:
+        return "manual" if v is None else v
 
 
 class MetricsProgressResponse(BaseModel):

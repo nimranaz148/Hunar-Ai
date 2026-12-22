@@ -19,11 +19,20 @@ from app.schemas.admin import (
     AdminUpdateUserRequest,
     AdminUserResponse,
     KillSwitchResponse,
+    ManualPaymentConfirmRequest,
+    ManualPaymentItemResponse,
+    ManualPaymentRejectRequest,
+    ManualPayoutRequest,
     MentorApprovalActionResponse,
+    MentorVerificationCheckItem,
+    PaymentLedgerItemResponse,
     PendingMentorApplicationItem,
+    PilotDashboardResponse,
     SettingsResponse,
     UpdateSettingsRequest,
+    UpdateVerificationCheckRequest,
 )
+from app.schemas.booking import AgoraUsageResponse
 from app.schemas.cohort import (
     CohortDashboardResponse,
     NudgeStalledBusinessResponse,
@@ -31,24 +40,37 @@ from app.schemas.cohort import (
 )
 from app.schemas.common import PaginatedResponse
 from app.schemas.feature_flag import FeatureFlagResponse, UpdateFeatureFlagsRequest
+from app.schemas.feedback import ClientErrorResponse
+from app.schemas.stats import (
+    MentorStatsResponse,
+    StatsRecomputeResponse,
+    TierOverrideRequest,
+)
 from app.schemas.usage import UsageStatsResponse
 from app.services.admin import (
     approve_mentor,
+    confirm_manual_payment,
     create_user_by_admin,
     decline_mentor,
     export_audit_logs_csv,
     get_agent_run_detail,
+    get_mentor_verification_checks,
     get_public_feature_flags,
     get_settings,
     get_usage_stats,
     list_agent_runs,
     list_audit_logs,
     list_feature_flags,
+    list_manual_payments,
+    list_payment_ledger,
     list_pending_mentors,
     list_users,
+    mark_manual_payout,
+    reject_manual_payment,
     reset_password_by_admin,
     toggle_kill_switch,
     update_feature_flags,
+    update_mentor_verification_check,
     update_settings,
     update_user_by_admin,
 )
@@ -320,6 +342,156 @@ async def decline_mentor_application(
 
 
 # ---------------------------------------------------------------------------
+# Task 86: Mentor Verification Checklist (Hunar v3 Phase 3)
+# ---------------------------------------------------------------------------
+@router.get(
+    "/mentors/{mentor_id}/checks",
+    response_model=list[MentorVerificationCheckItem],
+    summary="Get mentor verification checklist (v3 Phase 3)",
+)
+async def get_verification_checks(
+    mentor_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> list[MentorVerificationCheckItem]:
+    """Retrieve full verification checklist status for a mentor."""
+    return await get_mentor_verification_checks(db, mentor_id=mentor_id)
+
+
+@router.put(
+    "/mentors/{mentor_id}/checks/{check_key}",
+    response_model=MentorVerificationCheckItem,
+    summary="Update mentor verification check (v3 Phase 3)",
+)
+async def update_verification_check(
+    mentor_id: uuid.UUID,
+    check_key: str,
+    payload: UpdateVerificationCheckRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> MentorVerificationCheckItem:
+    """Update check status (passed/failed/pending) and note for a mentor check."""
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    return await update_mentor_verification_check(
+        db,
+        mentor_id=mentor_id,
+        check_key=check_key,
+        status_val=payload.status,
+        notes=payload.notes,
+        actor_id=current_admin.id,
+        ip=client_ip,
+        user_agent=user_agent,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Task 87: Manual Payments & Payment Ledger (Hunar v3 Phase 3)
+# ---------------------------------------------------------------------------
+@router.get(
+    "/payments",
+    response_model=list[ManualPaymentItemResponse],
+    summary="List manual payments and receipts (v3 Phase 3)",
+)
+async def list_payments_admin(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> list[ManualPaymentItemResponse]:
+    """List all manual mode bookings with receipts or payout workflows."""
+    return await list_manual_payments(db)
+
+
+@router.post(
+    "/payments/{booking_id}/confirm",
+    response_model=ManualPaymentItemResponse,
+    summary="Confirm manual payment receipt (v3 Phase 3)",
+)
+async def confirm_payment_admin(
+    booking_id: uuid.UUID,
+    payload: ManualPaymentConfirmRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> ManualPaymentItemResponse:
+    """Admin confirms uploaded receipt, transitioning booking payment to held and creating charge ledger entry."""
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    return await confirm_manual_payment(
+        db,
+        booking_id=booking_id,
+        note=payload.note,
+        actor_id=current_admin.id,
+        ip=client_ip,
+        user_agent=user_agent,
+    )
+
+
+@router.post(
+    "/payments/{booking_id}/reject",
+    response_model=ManualPaymentItemResponse,
+    summary="Reject manual payment receipt (v3 Phase 3)",
+)
+async def reject_payment_admin(
+    booking_id: uuid.UUID,
+    payload: ManualPaymentRejectRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> ManualPaymentItemResponse:
+    """Admin rejects invalid or illegible payment receipt with a reason."""
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    return await reject_manual_payment(
+        db,
+        booking_id=booking_id,
+        reason=payload.reason,
+        actor_id=current_admin.id,
+        ip=client_ip,
+        user_agent=user_agent,
+    )
+
+
+@router.post(
+    "/payments/{booking_id}/payout",
+    response_model=ManualPaymentItemResponse,
+    summary="Mark mentor payout reference (v3 Phase 3)",
+)
+async def mark_payout_admin(
+    booking_id: uuid.UUID,
+    payload: ManualPayoutRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> ManualPaymentItemResponse:
+    """Admin marks mentor payout as paid with bank/Easypaisa reference number."""
+    client_ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    return await mark_manual_payout(
+        db,
+        booking_id=booking_id,
+        reference=payload.reference,
+        note=payload.note,
+        actor_id=current_admin.id,
+        ip=client_ip,
+        user_agent=user_agent,
+    )
+
+
+@router.get(
+    "/payments/ledger",
+    response_model=list[PaymentLedgerItemResponse],
+    summary="View complete payments audit ledger (v3 Phase 3)",
+)
+async def get_payment_ledger_admin(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> list[PaymentLedgerItemResponse]:
+    """Retrieve full append-only payment ledger for all charges, refunds, and payouts."""
+    return await list_payment_ledger(db)
+
+
+# ---------------------------------------------------------------------------
 # Task 51: Cohort Dashboard (F-028 / D-003)
 # ---------------------------------------------------------------------------
 @router.get("/cohort/dashboard", response_model=CohortDashboardResponse)
@@ -427,6 +599,119 @@ async def get_system_usage_stats(
 ) -> UsageStatsResponse:
     """Retrieve system-wide usage metrics, run activity, latencies, and top users (Task 54 / F-037 / D-004)."""
     return await get_usage_stats(db)
+
+
+# ---------------------------------------------------------------------------
+# Task 92: Admin Agora Minutes Estimate Card (v3 Phase 4)
+# ---------------------------------------------------------------------------
+@router.get("/agora/usage", response_model=AgoraUsageResponse)
+async def get_admin_agora_usage(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> AgoraUsageResponse:
+    """Retrieve monthly Agora RTC minutes usage and 70% free tier warning guard."""
+    from app.services.booking import get_agora_monthly_usage
+
+    return await get_agora_monthly_usage(db)
+
+
+# ---------------------------------------------------------------------------
+# Task 96: Pilot Cohort Conversion Funnel & Dashboard (v3 Phase 5)
+# ---------------------------------------------------------------------------
+@router.get("/pilot/dashboard", response_model=PilotDashboardResponse)
+async def get_admin_pilot_dashboard(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> PilotDashboardResponse:
+    """Retrieve pilot cohort conversion funnel, engagement stats, and participants."""
+    from app.services.pilot import get_pilot_dashboard
+
+    return await get_pilot_dashboard(db)
+
+
+# ---------------------------------------------------------------------------
+# Task 98: Client Errors Telemetry for Pilot (v3 Phase 5)
+# ---------------------------------------------------------------------------
+@router.get("/pilot/errors", response_model=PaginatedResponse[ClientErrorResponse])
+async def get_admin_pilot_client_errors(
+    page: int = Query(default=1, ge=1, description="Page number"),
+    page_size: int = Query(default=50, ge=1, le=100, description="Items per page"),
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> PaginatedResponse[ClientErrorResponse]:
+    """Retrieve captured client-side frontend errors for pilot cohort monitoring."""
+    from app.services.feedback import list_client_errors
+
+    items, total = await list_client_errors(db, page=page, page_size=page_size)
+    return PaginatedResponse[ClientErrorResponse](
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Task 100: Recompute Track Record and Tiers Job (v3 Phase 6)
+# ---------------------------------------------------------------------------
+@router.post("/stats/recompute", response_model=StatsRecomputeResponse)
+async def trigger_stats_recompute(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> StatsRecomputeResponse:
+    """Manually trigger nightly batch job to recompute mentor and founder track records (Task 100)."""
+    from datetime import UTC, datetime
+
+    from app.services.stats import recompute_all_stats
+
+    mentors, founders, tier_changes = await recompute_all_stats(db)
+    return StatsRecomputeResponse(
+        mentors_computed=mentors,
+        founders_computed=founders,
+        tier_changes=tier_changes,
+        timestamp=datetime.now(UTC),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Task 101: Manual Mentor Tier Override (v3 Phase 6)
+# ---------------------------------------------------------------------------
+@router.post("/mentors/{mentor_id}/tier-override", response_model=MentorStatsResponse)
+async def set_mentor_tier_override(
+    mentor_id: uuid.UUID,
+    data: TierOverrideRequest,
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> MentorStatsResponse:
+    """Manually override a mentor's tier with audit logging and notification (Task 101)."""
+    from app.services.stats import override_mentor_tier
+
+    return await override_mentor_tier(
+        db,
+        current_admin=current_admin,
+        mentor_id=mentor_id,
+        data=data,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Task 102: List Suspicious Mentors (Anti-Gaming v3 Phase 6)
+# ---------------------------------------------------------------------------
+@router.get("/mentors/suspicious", response_model=list[MentorStatsResponse])
+async def list_suspicious_mentors(
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_role("super_admin")),
+) -> list[MentorStatsResponse]:
+    """List mentors flagged for suspicious anti-gaming patterns (Task 102)."""
+    from sqlalchemy import select
+
+    from app.models.stats import MentorStats
+    from app.services.stats import to_mentor_stats_response
+
+    query = select(MentorStats).where(MentorStats.suspicious_flag.is_(True))
+    res = await db.execute(query)
+    records = res.scalars().all()
+    return [to_mentor_stats_response(s) for s in records]
 
 
 flags_router = APIRouter(

@@ -31,6 +31,7 @@ METERED_WORKFLOWS = frozenset(
         "weekly_review",
         "guide",
         "post_editor",
+        "vision_metrics",
     }
 )
 DEFAULT_DAILY_LIMIT = 5

@@ -55,13 +55,15 @@ def _rule_based_fallback_coach(
     inquiries = diagnosis.total_inquiries
     revenue = diagnosis.total_revenue_pkr
 
+    sources_str = ", ".join(diagnosis.sources_used) if diagnosis.sources_used else "manual entry"
     summary = (
         f"Shabash! In the past week, {business_name} generated {views:,} views and {inquiries} direct customer inquiries, "
-        f"bringing in Rs {revenue:,} in tracked sales. Video content ({best_fmt}s) delivered the highest engagement."
+        f"bringing in Rs {revenue:,} in tracked sales. Video content ({best_fmt}s) delivered the highest engagement. "
+        f"Data sources relied upon: {sources_str}."
     )
 
     rationale = (
-        f"Analysis of {diagnosis.days_analyzed} logged days reveals that {best_fmt.capitalize()} formats generate higher "
+        f"Analysis of {diagnosis.days_analyzed} logged days (sources: {sources_str}) reveals that {best_fmt.capitalize()} formats generate higher "
         f"reach and DM interactions than static image posts. To capitalize on algorithm momentum in {city}, we recommend "
         f"converting upcoming static slots into quick process/behind-the-scenes reels and refreshing niche hashtags."
     )

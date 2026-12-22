@@ -22,6 +22,12 @@ class MentorSummaryResponse(BaseModel):
     rating: float
     review_count: int
     status: str
+    years_of_experience: int | None = None
+    outcome_statement: str | None = None
+    intro_video_url: str | None = None
+    portfolio_links: list[str] = Field(default_factory=list)
+    verified_checks: list[str] = Field(default_factory=list)
+    is_demo: bool = False
 
 
 class MentorServiceItemResponse(BaseModel):
@@ -36,6 +42,10 @@ class MentorServiceItemResponse(BaseModel):
     mentor_city: str
     mentor_rating: float
     mentor_review_count: int
+    mentor_verified_checks: list[str] = Field(default_factory=list)
+    mentor_years_of_experience: int | None = None
+    mentor_outcome_statement: str | None = None
+    mentor_is_demo: bool = False
     title: str
     description: str
     niche: str
@@ -71,6 +81,12 @@ class MentorProfileResponse(BaseModel):
     rating: float
     review_count: int
     status: str
+    years_of_experience: int | None = None
+    outcome_statement: str | None = None
+    intro_video_url: str | None = None
+    portfolio_links: list[str] = Field(default_factory=list)
+    verified_checks: list[str] = Field(default_factory=list)
+    is_demo: bool = False
     created_at: datetime
     updated_at: datetime | None = None
 
@@ -83,6 +99,10 @@ class MentorProfileUpdateRequest(BaseModel):
     niches: list[str] | None = None
     languages: list[str] | None = None
     avatar_url: str | None = Field(default=None, max_length=500)
+    years_of_experience: int | None = Field(default=None, ge=0, le=60)
+    outcome_statement: str | None = Field(default=None, max_length=500)
+    intro_video_url: str | None = Field(default=None, max_length=500)
+    portfolio_links: list[str] | None = None
 
 
 VALID_NICHES = {"food", "stitching_fashion", "beauty", "handmade", "tutoring", "digital"}
