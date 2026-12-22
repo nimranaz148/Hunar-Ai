@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Payload for submitting a new manual metrics snapshot (F-015).
+ * Payload for submitting a new manual or screenshot metrics snapshot (F-015, v3 P8).
  */
 export type MetricsSnapshotCreate = {
     /**
@@ -62,6 +62,18 @@ export type MetricsSnapshotCreate = {
      * Revenue in PKR generated during the period (>= 0)
      */
     revenue_pkr?: number;
+    /**
+     * Provenance of metric data: manual, screenshot, meta_api, or order
+     */
+    source?: MetricsSnapshotCreate.source;
+    /**
+     * Private reference URL of the uploaded insight screenshot if source is screenshot
+     */
+    screenshot_url?: (string | null);
+    /**
+     * Raw vision model extraction payloads and confidences for audit
+     */
+    extracted_data?: (Record<string, any> | null);
 };
 export namespace MetricsSnapshotCreate {
     /**
@@ -70,6 +82,15 @@ export namespace MetricsSnapshotCreate {
     export enum platform {
         INSTAGRAM = 'instagram',
         FACEBOOK = 'facebook',
+    }
+    /**
+     * Provenance of metric data: manual, screenshot, meta_api, or order
+     */
+    export enum source {
+        MANUAL = 'manual',
+        SCREENSHOT = 'screenshot',
+        META_API = 'meta_api',
+        ORDER = 'order',
     }
 }
 

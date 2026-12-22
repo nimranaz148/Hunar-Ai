@@ -16,6 +16,26 @@ export type ValidationReportResponse = {
     pricing_insight?: string;
     reasoning?: string;
     /**
+     * List of factual assumptions or localized details that could not be independently verified.
+     */
+    what_we_could_not_verify?: Array<string>;
+    /**
+     * Public market sources, directories, or platforms evaluated during validation.
+     */
+    sources_consulted?: Array<string>;
+    /**
+     * Explicit explanation of why this confidence level was assigned.
+     */
+    confidence_explanation?: string;
+    /**
+     * Concerns and challenges raised by the Critic agent during the review pass.
+     */
+    critic_objections?: Array<string>;
+    /**
+     * Whether the Critic agent caused the initial confidence rating to be downgraded.
+     */
+    critic_verdict_changed?: boolean;
+    /**
      * Who wrote it: the LLM or a rule-based fallback (template).
      */
     generated_by?: ('ai' | 'template' | null);

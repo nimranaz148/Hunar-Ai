@@ -8,19 +8,32 @@ import type { AdminCreateUserResponse } from '../models/AdminCreateUserResponse'
 import type { AdminResetPasswordResponse } from '../models/AdminResetPasswordResponse';
 import type { AdminUpdateUserRequest } from '../models/AdminUpdateUserRequest';
 import type { AdminUserResponse } from '../models/AdminUserResponse';
+import type { AgoraUsageResponse } from '../models/AgoraUsageResponse';
 import type { CohortDashboardResponse } from '../models/CohortDashboardResponse';
 import type { FeatureFlagResponse } from '../models/FeatureFlagResponse';
 import type { KillSwitchResponse } from '../models/KillSwitchResponse';
+import type { ManualPaymentConfirmRequest } from '../models/ManualPaymentConfirmRequest';
+import type { ManualPaymentItemResponse } from '../models/ManualPaymentItemResponse';
+import type { ManualPaymentRejectRequest } from '../models/ManualPaymentRejectRequest';
+import type { ManualPayoutRequest } from '../models/ManualPayoutRequest';
 import type { MentorApprovalActionResponse } from '../models/MentorApprovalActionResponse';
+import type { MentorStatsResponse } from '../models/MentorStatsResponse';
+import type { MentorVerificationCheckItem } from '../models/MentorVerificationCheckItem';
 import type { NudgeStalledBusinessResponse } from '../models/NudgeStalledBusinessResponse';
 import type { PaginatedResponse_AdminAgentRunResponse_ } from '../models/PaginatedResponse_AdminAgentRunResponse_';
 import type { PaginatedResponse_AdminUserResponse_ } from '../models/PaginatedResponse_AdminUserResponse_';
+import type { PaginatedResponse_ClientErrorResponse_ } from '../models/PaginatedResponse_ClientErrorResponse_';
 import type { PaginatedResponse_dict_str__object__ } from '../models/PaginatedResponse_dict_str__object__';
+import type { PaymentLedgerItemResponse } from '../models/PaymentLedgerItemResponse';
 import type { PendingMentorApplicationItem } from '../models/PendingMentorApplicationItem';
+import type { PilotDashboardResponse } from '../models/PilotDashboardResponse';
 import type { SettingsResponse } from '../models/SettingsResponse';
 import type { StalledListResponse } from '../models/StalledListResponse';
+import type { StatsRecomputeResponse } from '../models/StatsRecomputeResponse';
+import type { TierOverrideRequest } from '../models/TierOverrideRequest';
 import type { UpdateFeatureFlagsRequest } from '../models/UpdateFeatureFlagsRequest';
 import type { UpdateSettingsRequest } from '../models/UpdateSettingsRequest';
+import type { UpdateVerificationCheckRequest } from '../models/UpdateVerificationCheckRequest';
 import type { UsageStatsResponse } from '../models/UsageStatsResponse';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
@@ -360,6 +373,159 @@ export class AdminService {
         });
     }
     /**
+     * Get mentor verification checklist (v3 Phase 3)
+     * Retrieve full verification checklist status for a mentor.
+     * @returns MentorVerificationCheckItem Successful Response
+     * @throws ApiError
+     */
+    public static getVerificationChecksApiV1AdminMentorsMentorIdChecksGet({
+        mentorId,
+    }: {
+        mentorId: string,
+    }): CancelablePromise<Array<MentorVerificationCheckItem>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/mentors/{mentor_id}/checks',
+            path: {
+                'mentor_id': mentorId,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Update mentor verification check (v3 Phase 3)
+     * Update check status (passed/failed/pending) and note for a mentor check.
+     * @returns MentorVerificationCheckItem Successful Response
+     * @throws ApiError
+     */
+    public static updateVerificationCheckApiV1AdminMentorsMentorIdChecksCheckKeyPut({
+        mentorId,
+        checkKey,
+        requestBody,
+    }: {
+        mentorId: string,
+        checkKey: string,
+        requestBody: UpdateVerificationCheckRequest,
+    }): CancelablePromise<MentorVerificationCheckItem> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/admin/mentors/{mentor_id}/checks/{check_key}',
+            path: {
+                'mentor_id': mentorId,
+                'check_key': checkKey,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * List manual payments and receipts (v3 Phase 3)
+     * List all manual mode bookings with receipts or payout workflows.
+     * @returns ManualPaymentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static listPaymentsAdminApiV1AdminPaymentsGet(): CancelablePromise<Array<ManualPaymentItemResponse>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/payments',
+        });
+    }
+    /**
+     * Confirm manual payment receipt (v3 Phase 3)
+     * Admin confirms uploaded receipt, transitioning booking payment to held and creating charge ledger entry.
+     * @returns ManualPaymentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static confirmPaymentAdminApiV1AdminPaymentsBookingIdConfirmPost({
+        bookingId,
+        requestBody,
+    }: {
+        bookingId: string,
+        requestBody: ManualPaymentConfirmRequest,
+    }): CancelablePromise<ManualPaymentItemResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/admin/payments/{booking_id}/confirm',
+            path: {
+                'booking_id': bookingId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Reject manual payment receipt (v3 Phase 3)
+     * Admin rejects invalid or illegible payment receipt with a reason.
+     * @returns ManualPaymentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static rejectPaymentAdminApiV1AdminPaymentsBookingIdRejectPost({
+        bookingId,
+        requestBody,
+    }: {
+        bookingId: string,
+        requestBody: ManualPaymentRejectRequest,
+    }): CancelablePromise<ManualPaymentItemResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/admin/payments/{booking_id}/reject',
+            path: {
+                'booking_id': bookingId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Mark mentor payout reference (v3 Phase 3)
+     * Admin marks mentor payout as paid with bank/Easypaisa reference number.
+     * @returns ManualPaymentItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static markPayoutAdminApiV1AdminPaymentsBookingIdPayoutPost({
+        bookingId,
+        requestBody,
+    }: {
+        bookingId: string,
+        requestBody: ManualPayoutRequest,
+    }): CancelablePromise<ManualPaymentItemResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/admin/payments/{booking_id}/payout',
+            path: {
+                'booking_id': bookingId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * View complete payments audit ledger (v3 Phase 3)
+     * Retrieve full append-only payment ledger for all charges, refunds, and payouts.
+     * @returns PaymentLedgerItemResponse Successful Response
+     * @throws ApiError
+     */
+    public static getPaymentLedgerAdminApiV1AdminPaymentsLedgerGet(): CancelablePromise<Array<PaymentLedgerItemResponse>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/payments/ledger',
+        });
+    }
+    /**
      * Get Admin Cohort Dashboard
      * Retrieve aggregate cohort conversion funnel, KPIs, and stalled business alerts.
      * @returns CohortDashboardResponse Successful Response
@@ -498,6 +664,111 @@ export class AdminService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/admin/usage',
+        });
+    }
+    /**
+     * Get Admin Agora Usage
+     * Retrieve monthly Agora RTC minutes usage and 70% free tier warning guard.
+     * @returns AgoraUsageResponse Successful Response
+     * @throws ApiError
+     */
+    public static getAdminAgoraUsageApiV1AdminAgoraUsageGet(): CancelablePromise<AgoraUsageResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/agora/usage',
+        });
+    }
+    /**
+     * Get Admin Pilot Dashboard
+     * Retrieve pilot cohort conversion funnel, engagement stats, and participants.
+     * @returns PilotDashboardResponse Successful Response
+     * @throws ApiError
+     */
+    public static getAdminPilotDashboardApiV1AdminPilotDashboardGet(): CancelablePromise<PilotDashboardResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/pilot/dashboard',
+        });
+    }
+    /**
+     * Get Admin Pilot Client Errors
+     * Retrieve captured client-side frontend errors for pilot cohort monitoring.
+     * @returns PaginatedResponse_ClientErrorResponse_ Successful Response
+     * @throws ApiError
+     */
+    public static getAdminPilotClientErrorsApiV1AdminPilotErrorsGet({
+        page = 1,
+        pageSize = 50,
+    }: {
+        /**
+         * Page number
+         */
+        page?: number,
+        /**
+         * Items per page
+         */
+        pageSize?: number,
+    }): CancelablePromise<PaginatedResponse_ClientErrorResponse_> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/pilot/errors',
+            query: {
+                'page': page,
+                'page_size': pageSize,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Trigger Stats Recompute
+     * Manually trigger nightly batch job to recompute mentor and founder track records (Task 100).
+     * @returns StatsRecomputeResponse Successful Response
+     * @throws ApiError
+     */
+    public static triggerStatsRecomputeApiV1AdminStatsRecomputePost(): CancelablePromise<StatsRecomputeResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/admin/stats/recompute',
+        });
+    }
+    /**
+     * Set Mentor Tier Override
+     * Manually override a mentor's tier with audit logging and notification (Task 101).
+     * @returns MentorStatsResponse Successful Response
+     * @throws ApiError
+     */
+    public static setMentorTierOverrideApiV1AdminMentorsMentorIdTierOverridePost({
+        mentorId,
+        requestBody,
+    }: {
+        mentorId: string,
+        requestBody: TierOverrideRequest,
+    }): CancelablePromise<MentorStatsResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/admin/mentors/{mentor_id}/tier-override',
+            path: {
+                'mentor_id': mentorId,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * List Suspicious Mentors
+     * List mentors flagged for suspicious anti-gaming patterns (Task 102).
+     * @returns MentorStatsResponse Successful Response
+     * @throws ApiError
+     */
+    public static listSuspiciousMentorsApiV1AdminMentorsSuspiciousGet(): CancelablePromise<Array<MentorStatsResponse>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/admin/mentors/suspicious',
         });
     }
 }

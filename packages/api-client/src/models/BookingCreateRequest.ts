@@ -15,5 +15,9 @@ export type BookingCreateRequest = {
      * Optional preferred session timestamp
      */
     scheduled_at?: (string | null);
+    /**
+     * Payment mode: 'demo' or 'manual'
+     */
+    payment_mode?: string;
 };
 

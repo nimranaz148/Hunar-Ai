@@ -18,6 +18,12 @@ export type MentorProfileResponse = {
     rating: number;
     review_count: number;
     status: string;
+    years_of_experience?: (number | null);
+    outcome_statement?: (string | null);
+    intro_video_url?: (string | null);
+    portfolio_links?: Array<string>;
+    verified_checks?: Array<string>;
+    is_demo?: boolean;
     created_at: string;
     updated_at?: (string | null);
 };

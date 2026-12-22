@@ -2,7 +2,9 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { Body_extract_screenshot_metrics_api_v1_businesses__business_id__metrics_extract_post } from '../models/Body_extract_screenshot_metrics_api_v1_businesses__business_id__metrics_extract_post';
 import type { MetricsChartsResponse } from '../models/MetricsChartsResponse';
+import type { MetricsExtractionResult } from '../models/MetricsExtractionResult';
 import type { MetricsProgressResponse } from '../models/MetricsProgressResponse';
 import type { MetricsSnapshotCreate } from '../models/MetricsSnapshotCreate';
 import type { MetricsSnapshotResponse } from '../models/MetricsSnapshotResponse';
@@ -12,8 +14,8 @@ import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class MetricsService {
     /**
-     * Log manual performance metrics snapshot (F-015)
-     * Record manual metrics snapshot (Instagram/Facebook, engagement, conversions, revenue).
+     * Log performance metrics snapshot (F-015, v3 P8)
+     * Record manual or screenshot metrics snapshot (Instagram/Facebook, engagement, conversions, revenue).
      * @returns MetricsSnapshotResponse Successful Response
      * @throws ApiError
      */
@@ -85,6 +87,57 @@ export class MetricsService {
                 'platform': platform,
                 'start_date': startDate,
                 'end_date': endDate,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Extract metrics from Insights screenshot with vision model (v3 P8 Task 109)
+     * Upload Instagram/Facebook Insights screenshot, strip metadata, and extract numbers with field confidences.
+     * @returns MetricsExtractionResult Successful Response
+     * @throws ApiError
+     */
+    public static extractScreenshotMetricsApiV1BusinessesBusinessIdMetricsExtractPost({
+        businessId,
+        formData,
+    }: {
+        businessId: string,
+        formData: Body_extract_screenshot_metrics_api_v1_businesses__business_id__metrics_extract_post,
+    }): CancelablePromise<MetricsExtractionResult> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/businesses/{business_id}/metrics/extract',
+            path: {
+                'business_id': businessId,
+            },
+            formData: formData,
+            mediaType: 'multipart/form-data',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Delete uploaded screenshot reference from metrics snapshot (v3 P8 Task 108)
+     * Allow entrepreneur to delete their screenshot reference for privacy.
+     * @returns MetricsSnapshotResponse Successful Response
+     * @throws ApiError
+     */
+    public static deleteMetricScreenshotApiV1BusinessesBusinessIdMetricsSnapshotIdScreenshotDelete({
+        businessId,
+        snapshotId,
+    }: {
+        businessId: string,
+        snapshotId: string,
+    }): CancelablePromise<MetricsSnapshotResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/businesses/{business_id}/metrics/{snapshot_id}/screenshot',
+            path: {
+                'business_id': businessId,
+                'snapshot_id': snapshotId,
             },
             errors: {
                 422: `Validation Error`,

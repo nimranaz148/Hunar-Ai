@@ -13,6 +13,10 @@ export type MentorServiceItemResponse = {
     mentor_city: string;
     mentor_rating: number;
     mentor_review_count: number;
+    mentor_verified_checks?: Array<string>;
+    mentor_years_of_experience?: (number | null);
+    mentor_outcome_statement?: (string | null);
+    mentor_is_demo?: boolean;
     title: string;
     description: string;
     niche: string;

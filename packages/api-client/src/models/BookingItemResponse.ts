@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ActionItemItem } from './ActionItemItem';
 /**
  * Summary item in bookings list (PRD §5 F-019, F-020).
  */
@@ -21,5 +22,13 @@ export type BookingItemResponse = {
     scheduled_at?: (string | null);
     created_at: string;
     payment_status?: string;
+    payment_mode?: string;
+    receipt_status?: string;
+    verified_minutes?: number;
+    delivered?: boolean;
+    no_show?: boolean;
+    action_items?: (Array<ActionItemItem> | null);
+    reminder_24h_sent?: boolean;
+    reminder_15m_sent?: boolean;
 };
 

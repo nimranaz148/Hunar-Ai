@@ -11,5 +11,9 @@ export type MentorProfileUpdateRequest = {
     niches?: (Array<string> | null);
     languages?: (Array<string> | null);
     avatar_url?: (string | null);
+    years_of_experience?: (number | null);
+    outcome_statement?: (string | null);
+    intro_video_url?: (string | null);
+    portfolio_links?: (Array<string> | null);
 };
 
