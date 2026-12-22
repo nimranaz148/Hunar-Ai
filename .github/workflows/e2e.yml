@@ -35,9 +35,10 @@ jobs:
           cache: "npm"
       - run: npm ci
 
-      # - name: Prepare environment
-        run: cp .env.example .env: CI-only placeholder values, never real secrets. Write the env files
-      # the stack needs (a real signing key for JWTs, DB credentials for the throwaway container).
+      # CI-only placeholder values, never real secrets. Write the env files the stack needs
+      # (a real signing key for JWTs, DB credentials for the throwaway container).
+      - name: Prepare environment
+        run: cp .env.example .env
 
       - name: Build and start the stack
         working-directory: infra

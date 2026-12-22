@@ -153,10 +153,12 @@ api_db_migrations() {
     url="postgresql+psycopg://postgres:verify@localhost:$port/verify"
   fi
   export DATABASE_URL="$url"
-  uv run alembic upgrade head
-  uv run alembic check
-  uv run alembic downgrade base
-  uv run alembic upgrade head
+  # Explicit "|| return 1": step() runs this inside "if ! ( ... )", where bash ignores set -e,
+  # so a failing "alembic check" used to fall through and the lane still passed.
+  uv run alembic upgrade head || return 1
+  uv run alembic check || return 1
+  uv run alembic downgrade base || return 1
+  uv run alembic upgrade head || return 1
   echo "Migrations apply, match the models, and round-trip."
 }
 

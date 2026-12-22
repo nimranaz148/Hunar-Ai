@@ -37,5 +37,5 @@ jobs:
       - name: Security audit
         run: |
           if [ -f apps/web/package.json ]; then
-            cd apps/web && npm audit --audit-level=high || true
+            (cd apps/web && npm audit --audit-level=high) || true
           fi
