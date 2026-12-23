@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import AuditLogViewerPage from "@/app/(admin)/audit/page";
+import AuditLogViewerPage from "@/app/(admin)/admin/audit/page";
 import { AdminService } from "@/lib/api";
 
 vi.mock("next/navigation", () => ({
