@@ -61,6 +61,11 @@ export default function SessionRoomPage() {
   // Agora State
   const [roomToken, setRoomToken] = useState<RoomTokenResponse | null>(null);
   const [isJoined, setIsJoined] = useState<boolean>(false);
+  // The other participant, as Agora reports them. Nothing is shown as connected until they are.
+  const [remoteState, setRemoteState] = useState<"waiting" | "joined" | "left">("waiting");
+  const [remoteSpeaking, setRemoteSpeaking] = useState<boolean>(false);
+  // No Agora credentials on the server: the room works without live audio.
+  const [isDemoRoom, setIsDemoRoom] = useState<boolean>(false);
   const [connectionQuality, setConnectionQuality] = useState<"excellent" | "good" | "reconnecting">("excellent");
   const [isMicOn, setIsMicOn] = useState<boolean>(true);
   const [isCameraOn, setIsCameraOn] = useState<boolean>(false);
@@ -217,6 +222,7 @@ export default function SessionRoomPage() {
         roomToken.token.startsWith("mock")
       ) {
         // Simulated room connection for local dev / testing
+        setIsDemoRoom(true);
         setIsJoined(true);
         setConnectionQuality("excellent");
         // Record presence join on backend
@@ -242,8 +248,21 @@ export default function SessionRoomPage() {
         }
       });
 
+      // The other participant's presence and voice, from Agora's own events.
+      client.on("user-joined", () => setRemoteState("joined"));
+      client.on("user-left", () => {
+        setRemoteState(client.remoteUsers.length > 0 ? "joined" : "left");
+        setRemoteSpeaking(false);
+      });
+      client.enableAudioVolumeIndicator();
+      client.on("volume-indicator", (volumes) => {
+        const localUid = client.uid;
+        setRemoteSpeaking(volumes.some((v) => v.uid !== localUid && v.level > 5));
+      });
+
       // Remote media subscriptions
       client.on("user-published", async (user, mediaType) => {
+        setRemoteState("joined");
         await client.subscribe(user, mediaType);
         if (mediaType === "audio") {
           user.audioTrack?.play();
@@ -268,6 +287,8 @@ export default function SessionRoomPage() {
 
       setIsJoined(true);
       setConnectionQuality("excellent");
+      // Someone may already be in the room when we arrive.
+      if (client.remoteUsers.length > 0) setRemoteState("joined");
 
       // Log Presence Join on server
       await BookingsService.postRoomPresenceApiV1BookingsBookingIdRoomPresencePost({
@@ -591,8 +612,8 @@ export default function SessionRoomPage() {
                           : booking?.mentor_name?.charAt(0) || "M"}
                       </span>
                     </div>
-                    {/* Pulsing indicator when mic is active */}
-                    {isMicOn && (
+                    {/* Pulsing indicator while the other participant is speaking */}
+                    {remoteSpeaking && (
                       <span className="absolute -top-1 -right-1 flex h-5 w-5">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-success)] opacity-75" />
                         <span className="relative inline-flex rounded-full h-5 w-5 bg-[var(--color-success)]" />
@@ -603,9 +624,30 @@ export default function SessionRoomPage() {
                   <h2 className="mt-4 text-lg sm:text-xl font-bold text-[var(--color-fg)]">
                     {currentUserRole === "mentor" ? booking?.entrepreneur_name : booking?.mentor_name}
                   </h2>
-                  <p className="text-xs text-[var(--color-fg-muted)] mt-1 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[var(--color-success)] inline-block" />
-                    Audio Connected — Speaking
+                  <p
+                    data-testid="remote-status"
+                    className="text-xs text-[var(--color-fg-muted)] mt-1 flex items-center gap-1.5"
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full inline-block ${
+                        !isDemoRoom && remoteState === "joined"
+                          ? "bg-[var(--color-success)]"
+                          : "bg-[var(--color-fg-subtle)]"
+                      }`}
+                    />
+                    {isDemoRoom
+                      ? "Demo room — live audio is not configured"
+                      : remoteState === "joined"
+                        ? remoteSpeaking
+                          ? "Connected — speaking"
+                          : "Connected"
+                        : remoteState === "left"
+                          ? "Left the room"
+                          : `Waiting for ${
+                              (currentUserRole === "mentor"
+                                ? booking?.entrepreneur_name
+                                : booking?.mentor_name) || "the other participant"
+                            } to join…`}
                   </p>
 
                   {/* Delivery Milestone Banner */}
