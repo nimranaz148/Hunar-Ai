@@ -1,13 +1,17 @@
 """Backend acceptance tests for v3 Phase 7 (Tasks 103-107): Shop, WhatsApp Orders, and Customer Confirmation."""
 
+import io
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import HTTPException
+from PIL import Image
 
+from app.core.config import settings
 from app.models.business import Business, Product
 from app.models.order import Order
 from app.models.stats import FounderStats
@@ -108,9 +112,13 @@ async def test_public_shop_page_generation_and_whatsapp_links(
 
 @pytest.mark.asyncio
 async def test_product_photo_upload_validation(
-    mock_entrepreneur: User, mock_product: Product
+    mock_entrepreneur: User,
+    mock_product: Product,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """Task 104: Photo upload enforces image types and rejects oversized files."""
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
     db = AsyncMock()
     mock_res = MagicMock()
     mock_res.scalar_one_or_none.return_value = mock_product
@@ -140,12 +148,18 @@ async def test_product_photo_upload_validation(
     assert "exceeds the maximum limit" in str(exc2.value.detail)
 
     # 3. Valid image upload
-    valid_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"1" * 1000
+    # A real JPEG: the upload now decodes the image (and strips EXIF) before saving.
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 48), color=(220, 180, 120)).save(buf, format="JPEG")
+    valid_bytes = buf.getvalue()
     res = await upload_product_photo(
         db, mock_entrepreneur, mock_product.id, valid_bytes, "cake.jpg", "image/jpeg"
     )
     assert res.product_id == mock_product.id
     assert mock_product.image_url is not None
+    assert mock_product.image_url.startswith("/api/v1/shop/photos/")
+    saved = tmp_path / "products" / mock_product.image_url.rsplit("/", 1)[1]
+    assert saved.is_file()
 
 
 @pytest.mark.asyncio

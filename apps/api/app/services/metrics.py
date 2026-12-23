@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.audit import record_audit_log
+from app.core.storage import screenshot_path_from_url
 from app.models.business import Business
 from app.models.content import ContentItem
 from app.models.metrics import MetricsSnapshot
@@ -114,16 +115,12 @@ async def create_metrics_snapshot(
             )
 
     # Security check: User cannot attach a screenshot belonging to another business (PRD v3 P8.4 / Acceptance)
-    if data.screenshot_url:
-        biz_prefix = f"/uploads/screenshots/{business_id}/"
-        if (
-            not data.screenshot_url.startswith(biz_prefix)
-            and "/uploads/screenshots/" in data.screenshot_url
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot attach screenshot belonging to another business",
-            )
+    # Only a reference the extract endpoint issued for this business is accepted.
+    if data.screenshot_url and screenshot_path_from_url(data.screenshot_url, business_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot attach screenshot belonging to another business",
+        )
 
     snapshot = MetricsSnapshot(
         id=uuid.uuid4(),

@@ -17,6 +17,7 @@ import pytest
 from fastapi import HTTPException
 from PIL import Image
 
+from app.core.images import strip_image_metadata
 from app.models.business import Business
 from app.models.metrics import MetricsSnapshot
 from app.models.user import User
@@ -28,7 +29,6 @@ from app.services.vision_metrics import (
     extract_metrics_from_screenshot,
     normalize_urdu_indic_text,
     parse_metric_number,
-    strip_image_metadata,
 )
 
 

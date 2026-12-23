@@ -82,6 +82,11 @@ export function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/** Absolute URL for a file the API serves (e.g. product photos stored as "/api/v1/..."). */
+export function apiAssetUrl(path: string): string {
+  return path.startsWith("/api/") ? `${API_URL}${path}` : path;
+}
+
 /** Readable message from a failed API call: the API's `detail`, else the error text, else fallback. */
 export function apiErrorDetail(err: unknown, fallback: string): string {
   if (err && typeof err === "object") {

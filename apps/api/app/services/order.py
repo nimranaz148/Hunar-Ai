@@ -1,17 +1,19 @@
 """Order, Shop, and Customer Confirmation services (v3 Phase 7 Tasks 103-107)."""
 
+import logging
 import re
 import secrets
 import urllib.parse
 import uuid
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_log
+from app.core.images import strip_image_metadata
+from app.core.storage import PRODUCT_PHOTO_URL_PREFIX, product_photos_dir
 from app.models.business import Business, Product
 from app.models.order import Order
 from app.models.stats import FounderStats
@@ -30,6 +32,8 @@ from app.schemas.order import (
 )
 from app.services.feature_flags import ensure_enabled
 from app.services.notification import create_notification
+
+logger = logging.getLogger(__name__)
 
 
 def slugify(text: str) -> str:
@@ -278,25 +282,23 @@ async def upload_product_photo(
             detail="Product not found or you do not have permission to edit it.",
         )
 
-    ext = Path(filename).suffix.lower() if filename else ".jpg"
-    if not ext or ext not in {".png", ".jpg", ".jpeg", ".webp"}:
-        ext = ".jpg"
-
+    # Decode the image (rejects non-images) and strip EXIF/GPS: a phone photo of a product
+    # taken at home must not publish the home's location on a public shop page.
+    clean_bytes, image_format = strip_image_metadata(file_bytes)
+    ext = {"jpeg": ".jpg", "webp": ".webp"}.get(image_format, ".png")
     safe_name = f"{product_id}_{secrets.token_hex(4)}{ext}"
 
-    # Target static directory under apps/web/public/uploads/products
-    upload_dir = Path("apps/web/public/uploads/products")
+    photos_dir = product_photos_dir()
     try:
-        upload_dir.mkdir(parents=True, exist_ok=True)
-        file_path = upload_dir / safe_name
-        file_path.write_bytes(file_bytes)
-        relative_url = f"/uploads/products/{safe_name}"
-    except Exception:
-        # Fallback for environments where disk write is restricted: data URI
-        import base64
-
-        b64 = base64.b64encode(file_bytes).decode("ascii")
-        relative_url = f"data:{content_type};base64,{b64}"
+        photos_dir.mkdir(parents=True, exist_ok=True)
+        (photos_dir / safe_name).write_bytes(clean_bytes)
+    except OSError as exc:
+        logger.exception("Could not save product photo %s", safe_name)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not save the photo right now. Please try again.",
+        ) from exc
+    relative_url = f"{PRODUCT_PHOTO_URL_PREFIX}{safe_name}"
 
     product.image_url = relative_url
     await db.flush()

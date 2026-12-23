@@ -7,14 +7,17 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
+    HTTPException,
     Query,
     UploadFile,
     status,
 )
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_user, require_role
 from app.core.database import get_db
+from app.core.storage import product_photo_path
 from app.models.user import User
 from app.schemas.order import (
     CustomerConfirmRequest,
@@ -50,6 +53,20 @@ public_shop_router = APIRouter(
     prefix="/api/v1/shop",
     tags=["shop"],
 )
+
+
+@public_shop_router.get(
+    "/photos/{filename}",
+    summary="Product photo (public)",
+    description="Serves an uploaded product photo for the public shop page. Public on purpose.",
+    response_class=FileResponse,
+)
+async def get_product_photo(filename: str) -> FileResponse:
+    path = product_photo_path(filename)
+    if path is None or not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    # Names are random and never reused, so the file can be cached for a long time.
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @public_shop_router.get(

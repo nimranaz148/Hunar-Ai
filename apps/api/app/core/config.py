@@ -51,6 +51,9 @@ class Settings(BaseSettings):
         default="", description="Agora App Certificate for token generation (server-only secret)"
     )
 
+    # Uploaded files (product photos, metrics screenshots). Empty means apps/api/uploads.
+    UPLOAD_DIR: str = Field(default="", description="Directory for uploaded files")
+
     # Super Admin (seed)
     SUPER_ADMIN_EMAIL: str = Field(default="", description="Initial super admin email")
     SUPER_ADMIN_PASSWORD: str = Field(default="", description="Initial super admin password")

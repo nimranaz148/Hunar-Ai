@@ -16,7 +16,12 @@ import {
   Info,
   Package,
 } from "lucide-react";
-import { ShopService, type ShopBusinessResponse, type ShopProductResponse } from "@/lib/api";
+import {
+  ShopService,
+  apiAssetUrl,
+  type ShopBusinessResponse,
+  type ShopProductResponse,
+} from "@/lib/api";
 
 interface ShopPageProps {
   params: Promise<{ slug: string }> | { slug: string };
@@ -227,7 +232,7 @@ export default function PublicShopPage({ params }: ShopPageProps) {
                           {product.image_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={product.image_url}
+                              src={apiAssetUrl(product.image_url)}
                               alt={product.name}
                               className="w-full h-full object-cover transition-transform hover:scale-105 duration-300"
                             />

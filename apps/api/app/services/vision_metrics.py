@@ -5,16 +5,13 @@ handles Urdu/Arabic-Indic numerals, and returns extracted numbers with per-field
 """
 
 import base64
-import io
 import logging
 import re
 import uuid
 from datetime import date
-from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, status
-from PIL import Image
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +21,9 @@ from app.agents.llm import get_model
 from app.agents.runner import KillSwitchActiveError, run_traced
 from app.agents.source import mark_template
 from app.core.audit import record_audit_log
+from app.core.images import strip_image_metadata
+from app.core.storage import screenshot_path_from_url, screenshots_dir
+from app.core.storage import screenshot_url as build_screenshot_url
 from app.models.business import Business
 from app.models.metrics import MetricsSnapshot
 from app.models.user import User
@@ -44,7 +44,6 @@ ALLOWED_CONTENT_TYPES = {
     "image/jpg",
     "image/webp",
 }
-SCREENSHOTS_DIR = Path("uploads/screenshots")
 
 # Mapping of Eastern Arabic-Indic / Urdu digits and Arabic-Indic digits to ASCII 0-9
 URDU_INDIC_MAP = {
@@ -123,34 +122,6 @@ def parse_metric_number(val: Any) -> int:
     return int(digits_only) if digits_only else 0
 
 
-def strip_image_metadata(content: bytes) -> tuple[bytes, str]:
-    """Validate image format, strip EXIF and all privacy metadata, and return clean bytes + format."""
-    try:
-        img = Image.open(io.BytesIO(content))
-        img_format = (img.format or "PNG").upper()
-        if img_format not in ("PNG", "JPEG", "JPG", "WEBP"):
-            raise ValueError(f"Unsupported image format: {img_format}")
-
-        # Strip all EXIF, GPS, camera, and device metadata by re-rasterizing pixel buffer
-        clean_img = Image.new(img.mode, img.size)
-        clean_img.paste(img)
-
-        output_buf = io.BytesIO()
-        save_format = (
-            "JPEG"
-            if img_format in ("JPEG", "JPG")
-            else ("WEBP" if img_format == "WEBP" else "PNG")
-        )
-        clean_img.save(output_buf, format=save_format)
-        clean_bytes = output_buf.getvalue()
-        return clean_bytes, save_format.lower()
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image file or unable to strip metadata: {exc}",
-        ) from exc
-
-
 async def extract_metrics_from_screenshot(
     db: AsyncSession,
     *,
@@ -198,22 +169,22 @@ async def extract_metrics_from_screenshot(
 
     # 5. Strip metadata & save private sanitized copy (v3 P8.1)
     clean_bytes, ext = strip_image_metadata(file_bytes)
-    biz_dir = SCREENSHOTS_DIR / str(business_id)
+    biz_dir = screenshots_dir() / str(business_id)
     biz_dir.mkdir(parents=True, exist_ok=True)
     screenshot_id = uuid.uuid4()
     saved_filename = f"{screenshot_id}.{ext}"
     saved_path = biz_dir / saved_filename
     saved_path.write_bytes(clean_bytes)
 
-    screenshot_url = f"/uploads/screenshots/{business_id}/{saved_filename}"
+    stored_url = build_screenshot_url(business_id, saved_filename)
 
     # 6. Vision extraction. A live model call runs as a traced, metered agent run
     # (agent_steps + daily budget); with no model configured nothing is spent and the
     # entrepreneur fills every field herself.
     if test_extraction_override:
-        result = _build_result_from_payload(test_extraction_override, screenshot_url)
+        result = _build_result_from_payload(test_extraction_override, stored_url)
     elif not _vision_model_available():
-        result = _empty_extraction(screenshot_url)
+        result = _empty_extraction(stored_url)
     else:
         mime = {"jpeg": "image/jpeg", "webp": "image/webp"}.get(ext, "image/png")
         try:
@@ -223,7 +194,7 @@ async def extract_metrics_from_screenshot(
                 user_id=user.id,
                 business_id=biz.id,
                 execute_fn=lambda: _perform_vision_extraction(
-                    clean_bytes, mime=mime, screenshot_url=screenshot_url
+                    clean_bytes, mime=mime, screenshot_url=stored_url
                 ),
                 input_summary=f"Insights screenshot {screenshot_id}",
             )
@@ -246,7 +217,7 @@ async def extract_metrics_from_screenshot(
         target_id=str(screenshot_id),
         program_id=biz.program_id,
         after={
-            "screenshot_url": screenshot_url,
+            "screenshot_url": stored_url,
             "platform": result.platform,
             "overall_confidence": result.overall_confidence,
             "views": result.views.value,
@@ -417,10 +388,10 @@ async def delete_snapshot_screenshot(
 
     old_url = snapshot.screenshot_url
     if old_url:
-        # Delete file if present locally
-        clean_rel = old_url.lstrip("/")
-        local_file = Path(clean_rel)
-        if local_file.exists() and local_file.is_file():
+        # Only ever delete this business's own screenshot file; the stored URL may have
+        # come from the client, so it is never used as a path directly.
+        local_file = screenshot_path_from_url(old_url, business_id)
+        if local_file is not None and local_file.is_file():
             try:
                 local_file.unlink()
             except Exception as exc:
