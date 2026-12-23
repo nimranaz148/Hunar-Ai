@@ -224,7 +224,7 @@ export default function OrdersLogPage() {
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-accent)] uppercase tracking-wider">
               <ShoppingBag className="w-4 h-4" />
-              <span>Phase 7 — Shop &amp; Orders</span>
+              <span>Shop &amp; Orders</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-fg)] mt-1">
               Orders &amp; WhatsApp Sales

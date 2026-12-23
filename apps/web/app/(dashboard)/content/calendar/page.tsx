@@ -233,7 +233,7 @@ export default function ContentCalendarPage() {
           <div>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-bold tracking-wide uppercase bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
-                Phase 2 · Content Engine
+                Content Engine
               </span>
               <span className="text-xs text-[var(--color-fg-muted)]">
                 Month View

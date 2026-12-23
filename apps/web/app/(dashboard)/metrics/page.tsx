@@ -496,9 +496,6 @@ export default function PerformanceMetricsPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
                 Performance Analytics
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                Phase 4
-              </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-[var(--color-fg)] mt-1">
               Marketing &amp; Sales Performance
@@ -714,9 +711,6 @@ export default function PerformanceMetricsPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
                     Analytics &amp; Trends
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/20">
-                    Phase 4
                   </span>
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[var(--color-fg)] mt-0.5">

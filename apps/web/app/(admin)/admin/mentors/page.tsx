@@ -767,7 +767,7 @@ export default function MentorApprovalsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-[var(--color-fg-muted)]">
               <span>
-                Active Mentors Overview: Showing server-computed stats and tiers (Task 100, 101)
+                Active mentors: track record and tiers computed on the server
               </span>
             </div>
 

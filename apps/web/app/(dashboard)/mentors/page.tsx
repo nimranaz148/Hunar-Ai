@@ -188,7 +188,7 @@ export default function BrowseMentorsPage() {
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-accent)] uppercase tracking-wider">
               <Users className="w-4 h-4" />
-              <span>Phase 3 — Mentor Pro Panel</span>
+              <span>Mentor Marketplace</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-fg)] mt-1">
               Browse Mentor Services
