@@ -25,9 +25,10 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       ENVIRONMENT: test
       PYTHONPATH: /app
-    # Migrate, load the demo accounts the specs log in with, then serve.
+    # Migrate, load the demo accounts the specs log in with, then serve. No --clean: the
+    # seed skips rows that exist, and audit_logs (append-only) cannot be wiped on a restart.
     command: >-
-      sh -c "alembic upgrade head && python /seed/seed.py --clean &&
+      sh -c "alembic upgrade head && python /seed/seed.py &&
       uvicorn app.main:app --host 0.0.0.0 --port 8000"
     volumes:
       - ../scripts/seed.py:/seed/seed.py:ro
