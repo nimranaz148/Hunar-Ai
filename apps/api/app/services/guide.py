@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.agents.budget import remaining_runs
 from app.agents.mentor_matcher import run_mentor_matcher_agent
 from app.agents.orchestrator import GuideReply, run_guide
 from app.agents.runner import KillSwitchActiveError, run_agent
@@ -148,10 +149,13 @@ async def ask_guide(db: AsyncSession, user: User, message: str) -> GuideResponse
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
     reply = captured["reply"]
+    remaining, limit = await remaining_runs(db, user.id)
     await db.commit()
     return GuideResponse(
         reply=reply.reply,
         mode=reply.mode,
         handoffs=reply.handoffs,
         tools_used=reply.tools_used,
+        remaining_daily_runs=remaining,
+        daily_limit=limit,
     )

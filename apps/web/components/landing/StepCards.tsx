@@ -51,7 +51,7 @@ export function MentorCard() {
         <span className="grid h-11 w-11 place-items-center rounded-full bg-plum font-display text-lg text-cream">M</span>
         <div>
           <p className="font-label text-lg font-bold leading-none tracking-wide">MARKETING MENTOR</p>
-          <p className="mt-1 text-xs text-fg-muted">Verified · 45 min session</p>
+          <p className="mt-1 text-xs text-fg-muted">Approved by Hunar admin · 45 min session</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-1.5">

@@ -40,7 +40,7 @@ const steps = [
     fg: palette.ink,
     ghost: palette.cream,
     n: "03",
-    title: "Book a verified mentor when you need a human",
+    title: "Book a Hunar-approved mentor when you need a human",
     body: "Pick a mentor and a slot. Your payment is held until the session is done, then you leave a review.",
     sticker: "Paid only when done",
     cta: { label: "Meet mentors", href: "#mentors" },

@@ -286,7 +286,7 @@ export default function ProductsPage() {
               <span>Business Profile</span>
             </Link>
             <span>/</span>
-            <span className="font-medium text-[var(--color-fg)]">Products & Pricing (F-005)</span>
+            <span className="font-medium text-[var(--color-fg)]">Products & Pricing</span>
           </div>
           <Link
             href="/business"
@@ -490,7 +490,7 @@ export default function ProductsPage() {
                     {editingProductId ? "Edit Product / Service" : "Add Product or Service"}
                   </h2>
                   <p className="text-xs text-[var(--color-fg-muted)] mt-0.5">
-                    PRD §5.2 F-005 Product Editor
+                    Product details
                   </p>
                 </div>
                 <button
@@ -550,7 +550,7 @@ export default function ProductsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <label className="text-xs font-medium text-[var(--color-fg-muted)] uppercase tracking-wider">
-                        Itemized Costs (PRD §5.2)
+                        Itemized Costs
                       </label>
                       <p className="text-xs text-[var(--color-fg-subtle)]">
                         Add raw materials, ingredients, packaging, or direct labour

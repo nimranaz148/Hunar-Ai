@@ -13,7 +13,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { OnboardingService, OnboardingMessageItem } from "@/lib/api";
+import { API_URL, OnboardingService, OnboardingMessageItem } from "@/lib/api";
+import { VoiceInputButton } from "@/components/voice/VoiceInputButton";
 
 
 const QUICK_PROMPTS = [
@@ -113,14 +114,8 @@ export default function OnboardingChatPage() {
     setIsStreaming(true);
     setStatusMessage("Agent is thinking...");
 
-    const apiUrl =
-      process.env.NEXT_PUBLIC_API_URL ||
-      (typeof window !== "undefined"
-        ? `${window.location.protocol}//${window.location.hostname}:8000`
-        : "http://localhost:8000");
-
     try {
-      const response = await fetch(`${apiUrl}/api/v1/onboarding/chat`, {
+      const response = await fetch(`${API_URL}/api/v1/onboarding/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -230,7 +225,7 @@ export default function OnboardingChatPage() {
               <h2 className="text-base font-bold text-[var(--color-fg)] flex items-center gap-2">
                 Hunar — Tell us about your business idea
                 <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--color-surface-sunken)] text-[var(--color-fg-muted)] border border-[var(--color-border)]">
-                  Intake Agent (F-003)
+                  Intake Agent
                 </span>
               </h2>
               <p className="text-xs text-[var(--color-fg-muted)]">
@@ -281,13 +276,13 @@ export default function OnboardingChatPage() {
                 href="/business"
                 className="px-3 py-1.5 rounded-[var(--radius-md)] bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-fg)] hover:bg-[var(--color-surface-sunken)] transition-colors"
               >
-                Business Profile (F-004)
+                Business Profile
               </Link>
               <Link
                 href="/plan"
                 className="px-3 py-1.5 rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] text-xs font-semibold hover:bg-[var(--color-accent-hover)] transition-colors"
               >
-                Launch Plan (F-008)
+                Launch Plan
               </Link>
             </div>
           </div>
@@ -380,6 +375,11 @@ export default function OnboardingChatPage() {
 
         {/* Message Input Box Wireframe §30.1 */}
         <div className="flex items-end gap-2 p-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs">
+          <VoiceInputButton
+            onTranscript={(text) => {
+              setInputValue((prev) => (prev ? `${prev} ${text}` : text));
+            }}
+          />
           <textarea
             ref={textareaRef}
             rows={2}
@@ -394,7 +394,7 @@ export default function OnboardingChatPage() {
             type="button"
             onClick={() => handleSendMessage()}
             disabled={!inputValue.trim() || isStreaming}
-            className="inline-flex items-center justify-center p-2.5 rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2.5 rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 min-w-[44px] min-h-[44px]"
             title="Send message"
           >
             <Send className="w-4 h-4" />

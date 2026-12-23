@@ -69,11 +69,7 @@ export function AgentProgressOverlay({
     }
 
     let isMounted = true;
-    const baseApi =
-      typeof OpenAPI !== "undefined" && OpenAPI?.BASE
-        ? OpenAPI.BASE
-        : "http://localhost:8000";
-    const sseUrl = `${baseApi}/api/v1/agents/runs/${runId}/stream`;
+    const sseUrl = `${OpenAPI.BASE}/api/v1/agents/runs/${runId}/stream`;
 
     // Support both EventSource and polling fallback
     if (typeof EventSource !== "undefined") {

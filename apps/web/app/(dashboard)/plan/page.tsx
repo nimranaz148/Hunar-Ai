@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -187,7 +188,7 @@ export default function PlanApprovalPage() {
     <AppShell
       role="entrepreneur"
       userName={business?.name || "Entrepreneur"}
-      pageTitle="Plan Approval Gate (F-008 - Human Gate 1)"
+      pageTitle="Plan Approval Gate"
       actions={
         business && (
           <div className="flex items-center gap-2">
@@ -221,7 +222,7 @@ export default function PlanApprovalPage() {
               Unit Pricing
             </Link>
             <span>/</span>
-            <span className="text-[var(--color-fg)] font-medium">Plan Approval Gate (F-008)</span>
+            <span className="text-[var(--color-fg)] font-medium">Plan Approval Gate</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -277,6 +278,19 @@ export default function PlanApprovalPage() {
           />
         ) : (
           <>
+            <TemplateDraftNotice
+              generatedBy={gateData.plan.generated_by}
+              onRegenerate={
+                isApproved
+                  ? undefined
+                  : async () => {
+                      await PlanService.generatePlanApiV1BusinessesBusinessIdPlanGeneratePost({
+                        businessId: business.id,
+                      });
+                      await loadData();
+                    }
+              }
+            />
             {/* Header Gate Status Banner (PRD §30.2 Wireframe) */}
             <div className="p-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
@@ -326,7 +340,7 @@ export default function PlanApprovalPage() {
               <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
                 <div className="flex items-center gap-2 font-bold text-base text-[var(--color-fg)] uppercase tracking-wider">
                   <TrendingUp className="w-4 h-4 text-[var(--color-accent)]" />
-                  <span>Validation Report (PRD §30.2)</span>
+                  <span>Validation Report</span>
                 </div>
                 <Link
                   href="/validation"
@@ -382,7 +396,7 @@ export default function PlanApprovalPage() {
               <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between">
                 <div className="flex items-center gap-2 font-bold text-base text-[var(--color-fg)] uppercase tracking-wider">
                   <Layers className="w-4 h-4 text-[var(--color-accent)]" />
-                  <span>Unit Pricing & Margins (PRD §30.2)</span>
+                  <span>Unit Pricing & Margins</span>
                 </div>
                 <Link
                   href="/pricing"

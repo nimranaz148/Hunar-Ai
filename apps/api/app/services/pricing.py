@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.pricing import run_pricing_agent
+from app.agents.runner import run_traced
 from app.core.audit import record_audit_log
 from app.models.business import PricingResult, Product
 from app.models.user import User
@@ -69,12 +70,18 @@ async def calculate_business_pricing(
         for p in products
     ]
 
-    agent_output = await run_pricing_agent(
-        business_name=business.name,
-        niche=business.niche,
-        city=business.city,
-        products_data=products_data,
-        overhead_pkr=effective_overhead,
+    agent_output, _ = await run_traced(
+        db,
+        "pricing",
+        user.id,
+        business_id,
+        lambda: run_pricing_agent(
+            business_name=business.name,
+            niche=business.niche,
+            city=business.city,
+            products_data=products_data,
+            overhead_pkr=effective_overhead,
+        ),
     )
 
     # Clean existing pricing results for fresh calculation

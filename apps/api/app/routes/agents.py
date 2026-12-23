@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.budget import remaining_runs
 from app.auth.dependencies import get_current_user, require_role
 from app.core.database import get_db
 from app.models.user import User
@@ -14,7 +15,12 @@ from app.schemas.agent_stream import (
     CancelRunResponse,
     StartAgentRunRequest,
 )
-from app.schemas.guide import GuideRequest, GuideResponse, MentorMatchResponse
+from app.schemas.guide import (
+    AgentUsageResponse,
+    GuideRequest,
+    GuideResponse,
+    MentorMatchResponse,
+)
 from app.services.agent_stream import (
     cancel_agent_run,
     get_agent_run_progress,
@@ -131,3 +137,17 @@ async def mentor_match(
 ) -> MentorMatchResponse:
     """Rank active mentors for the caller's own business."""
     return await match_mentors(db, current_user, business_id)
+
+
+@router.get(
+    "/usage",
+    response_model=AgentUsageResponse,
+    summary="AI runs left today for the current user",
+)
+async def agent_usage(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("entrepreneur", "mentor", "super_admin")),
+) -> AgentUsageResponse:
+    """Remaining daily agent runs, so the UI can show the budget before she hits it."""
+    remaining, limit = await remaining_runs(db, current_user.id)
+    return AgentUsageResponse(remaining=remaining, limit=limit)

@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfidenceBadge } from "@/components/ui/ConfidenceBadge";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -102,7 +103,7 @@ export default function ResearchReportPage() {
                 Market Intelligence
               </span>
               <span className="text-xs text-[var(--color-fg-muted)]">
-                F-014 Research Report
+                Research Report
               </span>
             </div>
             <h1 className="text-2xl font-bold text-[var(--color-fg)] mt-1 tracking-tight flex items-center gap-2">
@@ -216,9 +217,7 @@ export default function ResearchReportPage() {
                   <span className="text-2xs font-bold text-[var(--color-fg-muted)] uppercase tracking-wider block">
                     Research Confidence
                   </span>
-                  <span className="text-xl font-black text-[var(--color-success)]">
-                    {Math.round(report.confidence * 100)}% High Confidence
-                  </span>
+                  <ConfidenceBadge score={report.confidence} className="mt-1" />
                 </div>
               </div>
 

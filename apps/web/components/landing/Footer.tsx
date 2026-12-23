@@ -43,9 +43,13 @@ export function Footer() {
           </nav>
         </div>
 
-        <p className="mt-8 text-sm text-fg-muted">
-          © 2026 Hunar. Built for Pakistani women entrepreneurs.
-        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-sm text-fg-muted">
+          <p>© 2026 Hunar. Built for Pakistani women entrepreneurs.</p>
+          <div className="flex gap-4">
+            <Link href="/terms" className="hover:text-violet underline">Terms of Service</Link>
+            <Link href="/privacy" className="hover:text-violet underline">Privacy Policy</Link>
+          </div>
+        </div>
       </div>
     </footer>
   );

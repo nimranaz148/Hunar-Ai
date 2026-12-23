@@ -105,7 +105,7 @@ describe("ResearchReportPage Component (F-014 Research Report View)", () => {
         "Focus on transparent artisan weaving background and unboxing videos"
       )
     ).toBeInTheDocument();
-    expect(screen.getByText("88% High Confidence")).toBeInTheDocument();
+    expect(screen.getByText("Confidence: 88% (high)")).toBeInTheDocument();
     expect(screen.getByText("2 Direct Brands")).toBeInTheDocument();
   });
 

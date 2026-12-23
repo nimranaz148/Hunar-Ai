@@ -19,6 +19,8 @@ import {
   ArrowDownRight,
   X,
   Loader2,
+  FileImage,
+  Trash2,
 } from "lucide-react";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -405,6 +407,22 @@ export default function PerformanceMetricsPage() {
     }
   };
 
+  const handleDeleteScreenshot = async () => {
+    if (!business || !selectedSnapshot) return;
+    try {
+      const updated = await MetricsService.deleteMetricScreenshotApiV1BusinessesBusinessIdMetricsSnapshotIdScreenshotDelete({
+        businessId: business.id,
+        snapshotId: selectedSnapshot.id,
+      });
+      setSelectedSnapshot(updated);
+      setSnapshots((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+      setToastMessage("Screenshot reference removed.");
+      setTimeout(() => setToastMessage(null), 3000);
+    } catch (err) {
+      console.error("Failed to delete screenshot:", err);
+    }
+  };
+
   const handleTriggerWeeklyCoach = async () => {
     if (!business?.id) return;
     setIsTriggeringCoach(true);
@@ -476,10 +494,7 @@ export default function PerformanceMetricsPage() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                Performance Analytics (F-015)
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                Phase 4
+                Performance Analytics
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-[var(--color-fg)] mt-1">
@@ -550,7 +565,7 @@ export default function PerformanceMetricsPage() {
                 <p className="text-xs text-[var(--color-fg-muted)] mt-0.5 leading-relaxed">
                   {isThresholdMet
                     ? `You have logged ${daysLogged} days of performance data. Weekly Coach (Human Gate 3) can now analyze engagement and recommend adjustments.`
-                    : `PRD §10 W-004 requires at least 3 distinct days of metrics (${daysLogged}/3 completed) before the Weekly Coach can formulate content & pricing strategies.`}
+                    : `The Weekly Coach needs at least 3 different days of metrics (${daysLogged}/3 done) before it can suggest content and pricing changes.`}
                 </p>
               </div>
             </div>
@@ -695,10 +710,7 @@ export default function PerformanceMetricsPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                    Analytics &amp; Trends (F-016)
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-600 border border-purple-500/20">
-                    Phase 4
+                    Analytics &amp; Trends
                   </span>
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-[var(--color-fg)] mt-0.5">
@@ -836,6 +848,30 @@ export default function PerformanceMetricsPage() {
                           Channel Overview
                         </span>
                       )}
+
+                      {/* Source Provenance Badge (v3 P8 Task 108) */}
+                      {item.source === "screenshot" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20">
+                          <FileImage className="w-2.5 h-2.5" />
+                          <span>Screenshot</span>
+                        </span>
+                      )}
+                      {item.source === "order" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <ShoppingBag className="w-2.5 h-2.5" />
+                          <span>Verified Order</span>
+                        </span>
+                      )}
+                      {item.source === "meta_api" && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                          <span>Meta API</span>
+                        </span>
+                      )}
+                      {(!item.source || item.source === "manual") && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border border-zinc-500/20">
+                          <span>Manual</span>
+                        </span>
+                      )}
                     </div>
 
                     {/* Metric Stats Row */}
@@ -913,6 +949,12 @@ export default function PerformanceMetricsPage() {
                   <p className="text-xs text-[var(--color-fg-muted)]">
                     {selectedSnapshot.period_start} to {selectedSnapshot.period_end}
                   </p>
+                  <div className="flex items-center gap-1.5 mt-2">
+                    <span className="text-[10px] text-[var(--color-fg-muted)] uppercase tracking-wider font-semibold">Source:</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--color-canvas)] border border-[var(--color-border)] text-[var(--color-fg)]">
+                      {selectedSnapshot.source || "manual"}
+                    </span>
+                  </div>
                 </div>
                 <button
                   onClick={() => setSelectedSnapshot(null)}
@@ -924,6 +966,27 @@ export default function PerformanceMetricsPage() {
               </div>
 
               <div className="p-6 space-y-5 flex-1">
+                {/* Screenshot Reference Box (v3 P8 Task 108) */}
+                {selectedSnapshot.screenshot_url && (
+                  <div className="p-3 rounded-[var(--radius-md)] bg-[var(--color-canvas)] border border-[var(--color-border)] flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <FileImage className="w-4 h-4 text-sky-600" />
+                      <div>
+                        <span className="text-xs font-semibold text-[var(--color-fg)] block">Attached Screenshot</span>
+                        <span className="text-[10px] text-[var(--color-fg-muted)]">Private audit reference</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDeleteScreenshot}
+                      className="text-xs text-[var(--color-danger)] hover:underline flex items-center gap-1 cursor-pointer font-medium"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete screenshot</span>
+                    </button>
+                  </div>
+                )}
+
                 {selectedSnapshot.content_item_title && (
                   <div className="p-3 rounded-[var(--radius-md)] bg-[var(--color-canvas)] border border-[var(--color-border)] space-y-1">
                     <span className="text-[10px] text-[var(--color-fg-muted)] uppercase tracking-wider block">

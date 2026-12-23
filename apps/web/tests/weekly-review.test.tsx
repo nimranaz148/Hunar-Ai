@@ -180,7 +180,7 @@ describe("WeeklyReviewGateModal (Task 50 / F-017 / Human Gate 3)", () => {
     );
 
     expect(screen.getByText(/Weekly AI Coach Review & Strategy Approval/i)).toBeInTheDocument();
-    expect(screen.getByText("Human Gate 3 (F-017)")).toBeInTheDocument();
+    expect(screen.getByText("Human Gate 3")).toBeInTheDocument();
 
     // Performance diagnosis
     expect(screen.getByText("6,500")).toBeInTheDocument();

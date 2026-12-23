@@ -4,7 +4,7 @@ import { Ticker } from "@/components/landing/Ticker";
 
 const stickers = [
   { text: "Roman Urdu AI", className: "left-10 top-[30%]", rotate: -6 },
-  { text: "Verified mentors", className: "right-10 top-[44%]", rotate: 5 },
+  { text: "Admin-approved mentors", className: "right-10 top-[44%]", rotate: 5 },
   { text: "You approve every plan", className: "left-16 top-[58%]", rotate: -3 },
 ];
 
@@ -39,7 +39,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
         <Ticker
           className="relative z-10 border-y border-[var(--color-ink)] bg-[var(--color-cream)] text-[var(--color-ink)]"
-          items={["Roman Urdu AI", "30-day content calendar", "Verified mentors", "You approve every plan", "Weekly AI coaching"]}
+          items={["Roman Urdu AI", "30-day content calendar", "Admin-approved mentors", "You approve every plan", "Weekly AI coaching"]}
         />
       </aside>
 

@@ -57,9 +57,10 @@ class UserResponse(BaseModel):
     language: str = "roman_ur"
     force_password_change: bool = False
     program_id: uuid.UUID | None = None
+    is_demo: bool = False
     created_at: datetime | None = None
 
-    @field_validator("force_password_change", mode="before")
+    @field_validator("force_password_change", "is_demo", mode="before")
     @classmethod
     def coerce_force_password_change(cls, v: Any) -> bool:
         return bool(v) if v is not None else False

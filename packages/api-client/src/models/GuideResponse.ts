@@ -16,6 +16,14 @@ export type GuideResponse = {
      * Tools/agent-tools called.
      */
     tools_used?: Array<string>;
+    /**
+     * Remaining AI runs she can start today.
+     */
+    remaining_daily_runs?: (number | null);
+    /**
+     * Daily AI limit configured in system.
+     */
+    daily_limit?: (number | null);
 };
 export namespace GuideResponse {
     /**

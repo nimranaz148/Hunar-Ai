@@ -99,16 +99,16 @@ describe("MentorEarningsPage (Task 42 / F-026)", () => {
     render(<MentorEarningsPage />);
 
     expect(
-      screen.getByText(/Loading your earnings and escrow report\.\.\./i)
+      screen.getByText(/Loading your earnings and payment report\.\.\./i)
     ).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("Earnings & Escrow Ledger")).toBeInTheDocument();
+      expect(screen.getByText("Earnings & Payment Ledger")).toBeInTheDocument();
       expect(screen.getByText("No transactions found")).toBeInTheDocument();
     });
 
     expect(screen.getByText("Total Earned")).toBeInTheDocument();
-    expect(screen.getByText("In Escrow (Pending)")).toBeInTheDocument();
+    expect(screen.getByText("Payment Hold (Pending)")).toBeInTheDocument();
     expect(screen.getByText("Sessions Delivered")).toBeInTheDocument();
   });
 
@@ -135,7 +135,7 @@ describe("MentorEarningsPage (Task 42 / F-026)", () => {
 
     // Check Trust disclosure banner
     expect(
-      screen.getByText(/Simulated Escrow Payout Protocol:/i)
+      screen.getByText(/Demo payment:/i)
     ).toBeInTheDocument();
   });
 
@@ -174,7 +174,7 @@ describe("MentorEarningsPage (Task 42 / F-026)", () => {
     });
 
     // Click "In Escrow" filter pill
-    const escrowPill = screen.getByRole("button", { name: "In Escrow" });
+    const escrowPill = screen.getByRole("button", { name: "Payment Hold" });
     fireEvent.click(escrowPill);
 
     expect(screen.queryByText("Amina Khan")).not.toBeInTheDocument();

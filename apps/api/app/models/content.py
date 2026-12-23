@@ -1,7 +1,8 @@
 """Content domain database models: ContentCalendar, ContentItem, and ResearchReport (PRD §12.1, §12.3, §36.15, §36.16, F-010, F-011, F-012, F-014)."""
 
+import datetime as dt
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -35,6 +37,9 @@ class ContentCalendar(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ),
         Index("ix_content_calendars_business_id", "business_id", unique=True),
     )
+
+    # Outline author: "ai" or "template" (rule fallback); NULL before v3 (v3 P0.3)
+    generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     business_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -83,13 +88,16 @@ class ContentItem(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_content_items_status", "status"),
     )
 
+    # Caption author: "ai" or "template" (rule fallback); NULL before v3 (v3 P0.3)
+    generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
     calendar_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("content_calendars.id", ondelete="CASCADE"),
         nullable=False,
     )
     day: Mapped[int] = mapped_column(Integer, nullable=False)
-    date: Mapped[date] = mapped_column(Date, nullable=False)
+    date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     platform: Mapped[list[str]] = mapped_column(JSONB, server_default="[]", nullable=False)
     format: Mapped[str] = mapped_column(String(30), nullable=False)
     pillar: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -135,3 +143,30 @@ class ResearchReport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     researched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     business: Mapped["Business"] = relationship("Business", lazy="select")
+
+
+class ContentItemVersion(Base, UUIDPrimaryKeyMixin):
+    """One accepted state of a post: AI edit, hand edit or restore (v3 P1.6). Append-only."""
+
+    __tablename__ = "content_item_versions"
+    __table_args__ = (
+        CheckConstraint(
+            "source IN ('user', 'ai', 'qa')", name="check_content_item_version_source"
+        ),
+        Index("ix_content_item_versions_item_created", "content_item_id", "created_at"),
+    )
+
+    content_item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_items.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    fields_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    source: Mapped[str] = mapped_column(String(10), nullable=False)
+    instruction: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

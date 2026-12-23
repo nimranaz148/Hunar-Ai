@@ -14,7 +14,7 @@ from app.auth.jwt import create_access_token
 from app.auth.password import hash_password
 from app.core.database import get_db
 from app.main import app
-from app.models.mentor import MentorProfile
+from app.models.mentor import MentorProfile, MentorVerificationCheck
 from app.models.user import User
 
 # ---------------------------------------------------------------------------
@@ -143,9 +143,11 @@ async def test_list_pending_mentors_success(
 ) -> None:
     """Super admin retrieves pending mentor applications list (F-030)."""
     mock_db = AsyncMock()
-    mock_res = MagicMock()
-    mock_res.scalars.return_value.all.return_value = [pending_profile]
-    mock_db.execute.return_value = mock_res
+    mock_profiles_res = MagicMock()
+    mock_profiles_res.scalars.return_value.all.return_value = [pending_profile]
+    mock_checks_res = MagicMock()
+    mock_checks_res.scalars.return_value.all.return_value = []
+    mock_db.execute.side_effect = [mock_profiles_res, mock_checks_res]
 
     async def override_get_db() -> AsyncGenerator[Any, None]:
         yield mock_db
@@ -182,11 +184,22 @@ async def test_approve_mentor_success(
     pending_profile: MentorProfile,
     admin_headers: dict[str, str],
 ) -> None:
-    """Super admin approves a pending mentor application (F-030 / W-006)."""
+    """Super admin approves a pending mentor application after checks pass (F-030 / W-006 / v3 P3)."""
     mock_db = AsyncMock()
-    mock_res = MagicMock()
-    mock_res.scalar_one_or_none.return_value = pending_profile
-    mock_db.execute.return_value = mock_res
+    mock_profile_res = MagicMock()
+    mock_profile_res.scalar_one_or_none.return_value = pending_profile
+
+    passed_checks = [
+        MentorVerificationCheck(
+            mentor_id=pending_profile.id,
+            check_key=k,
+            status="passed",
+        )
+        for k in ["email_verified", "identity_checked", "experience_reviewed"]
+    ]
+    mock_checks_res = MagicMock()
+    mock_checks_res.scalars.return_value.all.return_value = passed_checks
+    mock_db.execute.side_effect = [mock_profile_res, mock_checks_res]
 
     async def override_get_db() -> AsyncGenerator[Any, None]:
         yield mock_db
@@ -210,6 +223,50 @@ async def test_approve_mentor_success(
             assert data["status"] == "active"
             assert pending_profile.status == "active"
             assert pending_profile.user.status == "active"
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_approve_mentor_blocked_without_required_checks(
+    admin_user: User,
+    pending_profile: MentorProfile,
+    admin_headers: dict[str, str],
+) -> None:
+    """Super admin cannot approve mentor if required verification checks are unpassed (v3 Phase 3)."""
+    mock_db = AsyncMock()
+    mock_profile_res = MagicMock()
+    mock_profile_res.scalar_one_or_none.return_value = pending_profile
+
+    partial_checks = [
+        MentorVerificationCheck(
+            mentor_id=pending_profile.id,
+            check_key="email_verified",
+            status="passed",
+        )
+    ]
+    mock_checks_res = MagicMock()
+    mock_checks_res.scalars.return_value.all.return_value = partial_checks
+    mock_db.execute.side_effect = [mock_profile_res, mock_checks_res]
+
+    async def override_get_db() -> AsyncGenerator[Any, None]:
+        yield mock_db
+
+    async def override_get_current_user() -> User:
+        return admin_user
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
+
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                f"/api/v1/admin/mentors/{pending_profile.id}/approve",
+                headers=admin_headers,
+            )
+            assert response.status_code == 422
+            assert "required verification checks" in response.json()["detail"].lower()
     finally:
         app.dependency_overrides.clear()
 

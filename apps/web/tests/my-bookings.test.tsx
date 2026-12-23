@@ -114,7 +114,7 @@ describe("MyBookingsPage (Task 36 / F-020)", () => {
     expect(screen.getByText("Tariq Mansoor")).toBeInTheDocument();
     expect(screen.getByText("1-on-1 Artisanal Product Pricing")).toBeInTheDocument();
     expect(screen.getByText("Rs 3,500")).toBeInTheDocument();
-    expect(screen.getByText("Escrow Held")).toBeInTheDocument();
+    expect(screen.getByText("Payment Held")).toBeInTheDocument();
     expect(screen.getAllByText("Requested").length).toBeGreaterThanOrEqual(1);
 
     expect(screen.getByText("Ayesha Malik")).toBeInTheDocument();

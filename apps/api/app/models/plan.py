@@ -47,6 +47,8 @@ class LaunchPlan(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     summary: Mapped[str] = mapped_column(Text, server_default="", nullable=False)
     revision_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # "ai" or "template" (rule fallback); NULL for records made before v3 (v3 P0.3)
+    generated_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     business: Mapped["Business"] = relationship("Business", lazy="select")
     tasks: Mapped[list["PlanTask"]] = relationship(

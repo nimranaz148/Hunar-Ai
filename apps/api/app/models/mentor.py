@@ -1,17 +1,20 @@
 """MentorProfile and MentorService database models (PRD §5 F-018, F-021, F-022, §12.3)."""
 
 import uuid
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     Float,
     ForeignKey,
     Index,
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -45,20 +48,40 @@ class MentorProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ARRAY(String(50)),
         nullable=False,
         default=list,
+        server_default="{}",
     )
     languages: Mapped[list[str]] = mapped_column(
         ARRAY(String(20)),
         nullable=False,
         default=list,
+        server_default="{}",
     )
     city: Mapped[str] = mapped_column(String(100), nullable=False)
     bio: Mapped[str] = mapped_column(Text, nullable=False)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    years_of_experience: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    outcome_statement: Mapped[str | None] = mapped_column(Text, nullable=True)
+    intro_video_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    portfolio_links: Mapped[list[str]] = mapped_column(
+        ARRAY(String(500)),
+        nullable=False,
+        default=list,
+        server_default="{}",
+    )
     rating: Mapped[float] = mapped_column(Float, default=0.0, server_default="0.0", nullable=False)
     review_count: Mapped[int] = mapped_column(
         Integer, default=0, server_default="0", nullable=False
     )
     status: Mapped[str] = mapped_column(String(50), server_default="active", nullable=False)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+        index=True,
+    )
 
     # Relationships
     user: Mapped["User"] = relationship("User", foreign_keys=[user_id], lazy="joined")
@@ -69,6 +92,11 @@ class MentorProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     availability_slots: Mapped[list["MentorAvailability"]] = relationship(
         "MentorAvailability",
+        back_populates="mentor",
+        cascade="all, delete-orphan",
+    )
+    verification_checks: Mapped[list["MentorVerificationCheck"]] = relationship(
+        "MentorVerificationCheck",
         back_populates="mentor",
         cascade="all, delete-orphan",
     )
@@ -149,3 +177,45 @@ class MentorAvailability(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     mentor: Mapped["MentorProfile"] = relationship(
         "MentorProfile", back_populates="availability_slots", lazy="joined"
     )
+
+
+class MentorVerificationCheck(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """Structured verification check for a mentor (PRD §5, Hunar v3 Phase 3)."""
+
+    __tablename__ = "mentor_verification_checks"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'passed', 'failed')",
+            name="check_mentor_verification_check_status",
+        ),
+        UniqueConstraint("mentor_id", "check_key", name="uq_mentor_check_key"),
+        Index("ix_mentor_verification_checks_mentor_id", "mentor_id"),
+        Index("ix_mentor_verification_checks_check_key", "check_key"),
+        Index("ix_mentor_verification_checks_status", "status"),
+    )
+
+    mentor_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("mentor_profiles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    check_key: Mapped[str] = mapped_column(String(50), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending", nullable=False
+    )
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checked_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    # Relationships
+    mentor: Mapped["MentorProfile"] = relationship(
+        "MentorProfile", back_populates="verification_checks"
+    )
+    checker: Mapped["User | None"] = relationship("User", foreign_keys=[checked_by], lazy="joined")

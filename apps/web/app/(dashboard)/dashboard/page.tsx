@@ -26,11 +26,14 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatCard } from "@/components/ui/StatCard";
 import { CountValue } from "@/components/ui/CountValue";
 import { DataGrid, type GridColumn, type GridFilter } from "@/components/ui/DataGrid";
+import { FounderRecordCard } from "@/components/dashboard/FounderRecordCard";
 import { formatDate, formatPKR } from "@/lib/format";
 import {
   BusinessService,
+  OrdersService,
   type BusinessResponse,
   type EntrepreneurDashboardResponse,
+  type OrderMetricsResponse,
 } from "@/lib/api";
 
 type UpcomingTask = NonNullable<EntrepreneurDashboardResponse["upcoming_tasks"]>[number];
@@ -49,6 +52,7 @@ const titleCase = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.
 export default function EntrepreneurDashboardPage() {
   const [business, setBusiness] = useState<BusinessResponse | null>(null);
   const [dashboard, setDashboard] = useState<EntrepreneurDashboardResponse | null>(null);
+  const [orderMetrics, setOrderMetrics] = useState<OrderMetricsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -63,10 +67,14 @@ export default function EntrepreneurDashboardPage() {
       setBusiness(biz);
 
       if (biz?.id) {
-        const data = await BusinessService.getDashboardApiV1BusinessesBusinessIdDashboardGet({
-          businessId: biz.id,
-        });
+        const [data, metricsData] = await Promise.all([
+          BusinessService.getDashboardApiV1BusinessesBusinessIdDashboardGet({
+            businessId: biz.id,
+          }),
+          OrdersService.getMyOrderMetricsApiV1OrdersMetricsGet().catch(() => null),
+        ]);
         setDashboard(data);
+        setOrderMetrics(metricsData);
       }
     } catch (err: unknown) {
       const errorObj = err as { status?: number; message?: string };
@@ -165,7 +173,7 @@ export default function EntrepreneurDashboardPage() {
         {/* Greeting banner */}
         <section className="on-dark relative overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-magenta)] px-6 py-8 text-[var(--color-cream)] md:px-10 md:py-10">
           <div className="relative z-10 max-w-3xl">
-            <p className="font-label text-sm">Home dashboard · D-001 Overview</p>
+            <p className="font-label text-sm">Home dashboard</p>
             <h1 className="font-display mt-2 text-[clamp(2.4rem,5.4vw,5rem)] leading-[0.92]">
               Khush Amdeed, {business?.name || "Entrepreneur"}!
             </h1>
@@ -257,11 +265,24 @@ export default function EntrepreneurDashboardPage() {
               />
               <StatCard
                 tone="plum"
-                label="Revenue (This Week)"
-                value={<CountValue value={dashboard.revenue_this_week_pkr} format={pkr} />}
-                hint="this week"
-                href="/pricing"
-                linkLabel="Unit Economics & Break-even"
+                label="Revenue (Sales)"
+                value={
+                  <CountValue
+                    value={
+                      orderMetrics && orderMetrics.total_revenue_pkr > 0
+                        ? orderMetrics.total_revenue_pkr
+                        : dashboard.revenue_this_week_pkr
+                    }
+                    format={pkr}
+                  />
+                }
+                hint={
+                  orderMetrics && orderMetrics.confirmed_revenue_pkr > 0
+                    ? `Rs ${orderMetrics.confirmed_revenue_pkr.toLocaleString()} confirmed`
+                    : "Sales & order log"
+                }
+                href="/orders"
+                linkLabel="Manage Orders & WhatsApp Shop"
               />
             </section>
 
@@ -310,10 +331,24 @@ export default function EntrepreneurDashboardPage() {
 
                 <p className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--color-surface-sunken)] px-3 py-2.5 text-sm">
                   <span>
-                    Highest conversion channel: <strong>Instagram Reels + WhatsApp</strong>
+                    {orderMetrics && orderMetrics.confirmed_orders_count > 0 ? (
+                      <>
+                        Highest conversion channel:{" "}
+                        <strong>
+                          WhatsApp Direct Orders ({orderMetrics.confirmed_orders_count} confirmed)
+                        </strong>
+                      </>
+                    ) : (
+                      <>
+                        Highest conversion channel: <strong>Instagram Reels + WhatsApp</strong>
+                      </>
+                    )}
                   </span>
-                  <Link href="/metrics" className="font-label text-[var(--color-violet)] underline-offset-4 hover:underline">
-                    View full analytics →
+                  <Link
+                    href="/orders"
+                    className="font-label text-[var(--color-violet)] underline-offset-4 hover:underline"
+                  >
+                    View order records →
                   </Link>
                 </p>
               </section>
@@ -373,6 +408,9 @@ export default function EntrepreneurDashboardPage() {
                 </Link>
               </section>
             </div>
+
+            {/* Verified Founder Record (Task 100) */}
+            <FounderRecordCard />
 
             {/* Tasks table with search + filters */}
             <section aria-labelledby="tasks-heading" className="space-y-3">

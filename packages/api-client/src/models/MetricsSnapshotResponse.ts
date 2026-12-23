@@ -23,6 +23,9 @@ export type MetricsSnapshotResponse = {
     inquiries: number;
     orders: number;
     revenue_pkr: number;
+    source?: string;
+    screenshot_url?: (string | null);
+    extracted_data?: (Record<string, any> | null);
     created_at: string;
     updated_at?: (string | null);
 };

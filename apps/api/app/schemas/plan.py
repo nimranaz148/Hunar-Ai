@@ -42,6 +42,9 @@ class LaunchPlanResponse(BaseModel):
     summary: str = ""
     revision_notes: str | None = None
     approved_at: datetime | None = None
+    generated_by: Literal["ai", "template"] | None = Field(
+        default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
+    )
     tasks: list[PlanTaskResponse] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime | None = None

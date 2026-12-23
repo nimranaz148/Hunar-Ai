@@ -14,6 +14,7 @@ export type UserResponse = {
     language?: string;
     force_password_change?: boolean;
     program_id?: (string | null);
+    is_demo?: boolean;
     created_at?: (string | null);
 };
 

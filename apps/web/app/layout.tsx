@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Anton, Barlow, Barlow_Condensed } from "next/font/google";
+import { I18nProvider } from "@/lib/i18n";
 import "./globals.css";
 
 const anton = Anton({
@@ -26,7 +27,18 @@ const barlow = Barlow({
 export const metadata: Metadata = {
   title: "Hunar — AI business partner for Pakistani women entrepreneurs",
   description:
-    "Plan, launch and grow your home business with AI agents that speak Roman Urdu, a 30-day content calendar, weekly coaching and verified mentors.",
+    "Plan, launch and grow your home business with AI agents that speak Roman Urdu, a 30-day content calendar, weekly coaching and mentors approved by Hunar.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: "/favicon.ico",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: "#D97706",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,7 +48,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${anton.variable} ${barlowCondensed.variable} ${barlow.variable} h-full antialiased`}
     >
-      <body suppressHydrationWarning className="min-h-full flex flex-col">{children}</body>
+      <body suppressHydrationWarning className="min-h-full flex flex-col">
+        <I18nProvider>{children}</I18nProvider>
+      </body>
     </html>
   );
 }

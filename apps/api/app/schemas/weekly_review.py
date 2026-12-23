@@ -24,6 +24,7 @@ class WeeklyReviewDiagnosis(BaseModel):
     total_orders: int = 0
     total_revenue_pkr: int = 0
     days_analyzed: int = 3
+    sources_used: list[str] = Field(default_factory=list)
     summary_notes: str = ""
 
 

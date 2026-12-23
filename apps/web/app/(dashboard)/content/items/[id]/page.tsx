@@ -1,5 +1,7 @@
 "use client";
 
+import { AiPostEditor } from "@/components/content/AiPostEditor";
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -275,6 +277,28 @@ export default function ContentItemEditorPage() {
               </Link>
             }
           />
+        )}
+
+        {item && (
+          <TemplateDraftNotice
+            generatedBy={item.generated_by}
+            onRegenerate={
+              item.status === "posted" || !business?.id
+                ? undefined
+                : async () => {
+                    await ContentService.regenerateItemApiV1BusinessesBusinessIdContentItemsItemIdRegeneratePost({
+                      businessId: business.id,
+                      itemId: item.id,
+                    });
+                    await loadItem();
+                  }
+            }
+          />
+        )}
+
+        {item && business?.id && (
+          // Accepting or restoring reloads the page state so the form below shows the saved post.
+          <AiPostEditor businessId={business.id} item={item} onSaved={() => void loadItem()} />
         )}
 
         {item && (

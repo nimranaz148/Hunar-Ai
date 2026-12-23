@@ -25,6 +25,10 @@ export type ContentItemResponse = {
     status: string;
     posted_at?: (string | null);
     post_url?: (string | null);
+    /**
+     * Who wrote it: the LLM or a rule-based fallback (template).
+     */
+    generated_by?: ('ai' | 'template' | null);
     created_at?: (string | null);
     updated_at?: (string | null);
 };

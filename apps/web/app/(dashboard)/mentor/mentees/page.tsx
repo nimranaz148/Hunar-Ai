@@ -1,5 +1,6 @@
 "use client";
 
+import { AppShell } from "@/components/layout/AppShell";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -18,11 +19,14 @@ import {
   MapPin,
   RefreshCw,
   ChevronRight,
+  MessageSquare,
 } from "lucide-react";
 import {
   MentorsService,
+  MentorshipsService,
   type MenteeListItem,
   type MenteeDetailResponse,
+  type MentorshipResponse,
 } from "@/lib/api";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -65,15 +69,17 @@ function formatDateTime(dateStr: string | null | undefined): string {
 
 export default function MentorMenteesPage(): React.ReactElement {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8">
-          <LoadingState message="Loading mentees..." />
-        </div>
-      }
-    >
-      <MentorMenteesContent />
-    </Suspense>
+    <AppShell role="mentor" pageTitle="Mentees">
+      <Suspense
+        fallback={
+          <div className="p-8">
+            <LoadingState message="Loading mentees..." />
+          </div>
+        }
+      >
+        <MentorMenteesContent />
+      </Suspense>
+    </AppShell>
   );
 }
 
@@ -82,6 +88,7 @@ function MentorMenteesContent(): React.ReactElement {
   const initialId = searchParams.get("id");
 
   const [mentees, setMentees] = useState<MenteeListItem[]>([]);
+  const [mentorships, setMentorships] = useState<MentorshipResponse[]>([]);
   const [isLoadingList, setIsLoadingList] = useState<boolean>(true);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -132,6 +139,14 @@ function MentorMenteesContent(): React.ReactElement {
         const res = await MentorsService.listOwnMenteesApiV1MentorsMeMenteesGet();
         if (!ignore) {
           setMentees(res.mentees || []);
+        }
+        try {
+          const mships = await MentorshipsService.getMyMentorshipsApiV1MentorshipsGet();
+          if (!ignore) {
+            setMentorships(mships || []);
+          }
+        } catch {
+          // Non-blocking fallback
         }
       } catch (err: unknown) {
         if (!ignore) {
@@ -274,6 +289,57 @@ function MentorMenteesContent(): React.ReactElement {
         {/* Detail view content */}
         {menteeDetail && !isLoadingDetail && (
           <div className="space-y-6">
+            {/* Mentorship Health & Cadence Card */}
+            {(() => {
+              const currentMship = mentorships.find((m) => m.mentee_id === selectedMenteeId);
+              if (!currentMship) return null;
+              const health = currentMship.health_signal || "healthy";
+              return (
+                <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/70 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-3.5 h-3.5 rounded-full shrink-0 ${
+                        health === "healthy"
+                          ? "bg-emerald-500 ring-2 ring-emerald-200"
+                          : health === "needs_attention"
+                          ? "bg-amber-500 ring-2 ring-amber-200"
+                          : "bg-red-500 ring-2 ring-red-200"
+                      }`}
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                          Mentorship Health:
+                        </span>
+                        <span
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${
+                            health === "healthy"
+                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                              : health === "needs_attention"
+                              ? "bg-amber-100 text-amber-800 border border-amber-300"
+                              : "bg-red-100 text-red-800 border border-red-300"
+                          }`}
+                        >
+                          {health.replace("_", " ")}
+                        </span>
+                      </div>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        {currentMship.days_since_contact ?? 0} days since last contact · {currentMship.missed_sessions_count ?? 0} missed sessions · {currentMship.action_items_completed_count ?? 0} action items done
+                      </p>
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/messages?user=${currentMship.mentee_id}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-stone-900 text-white hover:bg-stone-800 transition-colors self-start sm:self-auto min-h-[44px]"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Send Check-in Message</span>
+                  </Link>
+                </div>
+              );
+            })()}
+
             {/* Top Mentee & Venture Banner */}
             <div className="p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -374,7 +440,7 @@ function MentorMenteesContent(): React.ReactElement {
                       Session Briefing (AI Synthesized)
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      One-page executive overview prepared by Mentor Brief Agent (PRD W-005)
+                      One-page executive overview prepared by Mentor Brief Agent
                     </p>
                   </div>
                 </div>
@@ -483,7 +549,7 @@ function MentorMenteesContent(): React.ReactElement {
                     Launch Plan Execution Progress
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    30-day roadmap milestones generated by Launch Planner agent (F-009)
+                    30-day roadmap milestones generated by Launch Planner agent
                   </p>
                 </div>
 
@@ -697,7 +763,7 @@ function MentorMenteesContent(): React.ReactElement {
             Mentees & Progress Reports
           </h1>
           <p className="text-sm text-muted-foreground">
-            Review your booked mentees, inspect their launch roadmaps, and view synthesized session briefs (F-025).
+            Review your booked mentees, inspect their launch roadmaps, and view synthesized session briefs.
           </p>
         </div>
 

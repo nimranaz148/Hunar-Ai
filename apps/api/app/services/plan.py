@@ -10,12 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.agents.planner import run_planner_agent
+from app.agents.runner import run_traced
 from app.core.audit import record_audit_log
 from app.models.business import PricingResult, Product, ValidationReport
 from app.models.plan import LaunchPlan, PlanTask, Proposal
 from app.models.user import User
 from app.schemas.plan import Gate1OverviewResponse, LaunchPlanResponse
 from app.services.business import get_business_by_id
+from app.services.notification import notify
 
 
 async def get_or_create_launch_plan(
@@ -52,22 +54,29 @@ async def get_or_create_launch_plan(
     products_summary = ", ".join(f"{p.name} (PKR {p.price_pkr:,})" for p in products)
 
     # Run Launch Planner Agent
-    agent_output = await run_planner_agent(
-        business_name=business.name,
-        niche=business.niche,
-        city=business.city,
-        area=business.area,
-        budget_pkr=business.budget_pkr,
-        hours_per_week=business.hours_per_week,
-        platforms=business.platforms,
-        target_customer=business.target_customer,
-        products_summary=products_summary,
+    agent_output, generated_by = await run_traced(
+        db,
+        "launch_plan",
+        user.id,
+        business_id,
+        lambda: run_planner_agent(
+            business_name=business.name,
+            niche=business.niche,
+            city=business.city,
+            area=business.area,
+            budget_pkr=business.budget_pkr,
+            hours_per_week=business.hours_per_week,
+            platforms=business.platforms,
+            target_customer=business.target_customer,
+            products_summary=products_summary,
+        ),
     )
 
     today = date.today()
 
     if existing_plan:
         existing_plan.summary = agent_output.summary
+        existing_plan.generated_by = generated_by
         existing_plan.status = "awaiting_approval"
         existing_plan.updated_at = datetime.now(UTC)
 
@@ -80,6 +89,7 @@ async def get_or_create_launch_plan(
             business_id=business_id,
             status="awaiting_approval",
             summary=agent_output.summary,
+            generated_by=generated_by,
             created_at=datetime.now(UTC),
         )
         db.add(plan)
@@ -157,6 +167,14 @@ async def get_or_create_launch_plan(
             "status": plan.status,
             "task_count": len(created_tasks),
         },
+    )
+    await notify(
+        db,
+        business.owner_id,
+        "gate",
+        "Your launch plan is ready",
+        f"{len(created_tasks)} tasks are waiting for your approval.",
+        link="/plan",
     )
 
     return plan

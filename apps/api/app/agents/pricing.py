@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +194,7 @@ async def run_pricing_agent(
     # Deterministic fallback check for test keys or missing API key
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
+        mark_template()
         return _rule_based_fallback_pricing(
             business_name=business_name,
             niche=niche,
@@ -263,4 +265,5 @@ async def run_pricing_agent(
         logger.warning(
             "Pricing Agent LLM call failed, returning deterministic calculations: %s", exc
         )
+        mark_template()
         return baseline_output

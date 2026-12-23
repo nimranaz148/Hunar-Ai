@@ -20,6 +20,7 @@ export class ServicesService {
         maxPrice,
         city,
         search,
+        hideDemo = false,
         page = 1,
         pageSize = 20,
     }: {
@@ -44,6 +45,10 @@ export class ServicesService {
          */
         search?: (string | null),
         /**
+         * Hide demo-seeded mentors
+         */
+        hideDemo?: boolean,
+        /**
          * Page number
          */
         page?: number,
@@ -61,6 +66,7 @@ export class ServicesService {
                 'max_price': maxPrice,
                 'city': city,
                 'search': search,
+                'hide_demo': hideDemo,
                 'page': page,
                 'page_size': pageSize,
             },

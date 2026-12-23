@@ -27,6 +27,7 @@ from app.services.auth import (
     revoke_user_refresh_token,
     rotate_refresh_token,
 )
+from app.services.feature_flags import ensure_enabled
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -79,6 +80,7 @@ async def register(
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
     """Register a new user account with entrepreneur role."""
+    await ensure_enabled(db, "user_registration", "New sign-ups")
     user = await register_user(db, data)
     return UserResponse.model_validate(user)
 

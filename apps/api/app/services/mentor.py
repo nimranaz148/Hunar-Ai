@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.agents.mentor_brief import run_mentor_brief_agent
+from app.agents.runner import run_traced
 from app.core.audit import record_audit_log
 from app.models.booking import Booking
 from app.models.business import Business
@@ -51,6 +52,7 @@ async def list_active_services(
     max_price: int | None = None,
     city: str | None = None,
     search: str | None = None,
+    hide_demo: bool = False,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[MentorServiceItemResponse], int]:
@@ -59,11 +61,18 @@ async def list_active_services(
         select(MentorService)
         .join(MentorProfile, MentorService.mentor_id == MentorProfile.id)
         .join(User, MentorProfile.user_id == User.id)
+        .options(
+            selectinload(MentorService.mentor).selectinload(MentorProfile.user),
+            selectinload(MentorService.mentor).selectinload(MentorProfile.verification_checks),
+        )
         .where(
             MentorService.active.is_(True),
             MentorProfile.status == "active",
         )
     )
+
+    if hide_demo:
+        query = query.where(MentorProfile.is_demo.is_(False))
 
     if niche:
         query = query.where(MentorService.niche == niche)
@@ -101,11 +110,21 @@ async def list_active_services(
         MentorServiceItemResponse(
             id=s.id,
             mentor_id=s.mentor_id,
-            mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Verified Mentor",
+            mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Hunar mentor",
             mentor_avatar_url=s.mentor.avatar_url if s.mentor else None,
             mentor_city=s.mentor.city if s.mentor else "Pakistan",
             mentor_rating=float(s.mentor.rating) if s.mentor else 5.0,
             mentor_review_count=s.mentor.review_count if s.mentor else 0,
+            mentor_verified_checks=[
+                c.check_key
+                for c in getattr(s.mentor, "verification_checks", [])
+                if getattr(c, "status", None) == "passed"
+            ]
+            if s.mentor
+            else [],
+            mentor_years_of_experience=s.mentor.years_of_experience if s.mentor else None,
+            mentor_outcome_statement=s.mentor.outcome_statement if s.mentor else None,
+            mentor_is_demo=bool(getattr(s.mentor, "is_demo", False)) if s.mentor else False,
             title=s.title,
             description=s.description,
             niche=s.niche,
@@ -130,6 +149,10 @@ async def get_service_by_id(
         select(MentorService)
         .join(MentorProfile, MentorService.mentor_id == MentorProfile.id)
         .join(User, MentorProfile.user_id == User.id)
+        .options(
+            selectinload(MentorService.mentor).selectinload(MentorProfile.user),
+            selectinload(MentorService.mentor).selectinload(MentorProfile.verification_checks),
+        )
         .where(
             MentorService.id == service_id,
             MentorService.active.is_(True),
@@ -143,11 +166,20 @@ async def get_service_by_id(
     return MentorServiceDetailResponse(
         id=s.id,
         mentor_id=s.mentor_id,
-        mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Verified Mentor",
+        mentor_name=s.mentor.user.name if s.mentor and s.mentor.user else "Hunar mentor",
         mentor_avatar_url=s.mentor.avatar_url if s.mentor else None,
         mentor_city=s.mentor.city if s.mentor else "Pakistan",
         mentor_rating=float(s.mentor.rating) if s.mentor else 5.0,
         mentor_review_count=s.mentor.review_count if s.mentor else 0,
+        mentor_verified_checks=[
+            c.check_key
+            for c in getattr(s.mentor, "verification_checks", [])
+            if getattr(c, "status", None) == "passed"
+        ]
+        if s.mentor
+        else [],
+        mentor_years_of_experience=s.mentor.years_of_experience if s.mentor else None,
+        mentor_outcome_statement=s.mentor.outcome_statement if s.mentor else None,
         mentor_bio=s.mentor.bio if s.mentor else "",
         mentor_languages=s.mentor.languages if s.mentor else [],
         mentor_niches=s.mentor.niches if s.mentor else [],
@@ -165,15 +197,23 @@ async def get_service_by_id(
 async def list_active_mentors(
     db: AsyncSession,
     *,
+    hide_demo: bool = False,
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[list[MentorSummaryResponse], int]:
     """List active mentors with pagination."""
     query = (
         select(MentorProfile)
+        .options(
+            selectinload(MentorProfile.user),
+            selectinload(MentorProfile.verification_checks),
+        )
         .join(User, MentorProfile.user_id == User.id)
         .where(MentorProfile.status == "active")
     )
+
+    if hide_demo:
+        query = query.where(MentorProfile.is_demo.is_(False))
 
     count_query = select(func.count()).select_from(query.subquery())
     count_res = await db.execute(count_query)
@@ -191,7 +231,7 @@ async def list_active_mentors(
         MentorSummaryResponse(
             id=m.id,
             user_id=m.user_id,
-            name=m.user.name if m.user else "Verified Mentor",
+            name=m.user.name if m.user else "Hunar mentor",
             city=m.city,
             bio=m.bio,
             niches=m.niches,
@@ -200,6 +240,16 @@ async def list_active_mentors(
             rating=float(m.rating),
             review_count=m.review_count,
             status=m.status,
+            years_of_experience=m.years_of_experience,
+            outcome_statement=m.outcome_statement,
+            intro_video_url=m.intro_video_url,
+            portfolio_links=m.portfolio_links or [],
+            verified_checks=[
+                c.check_key
+                for c in getattr(m, "verification_checks", [])
+                if getattr(c, "status", None) == "passed"
+            ],
+            is_demo=bool(getattr(m, "is_demo", False)),
         )
         for m in mentors
     ]
@@ -215,7 +265,10 @@ async def get_my_mentor_profile(
     """Fetch current authenticated mentor's profile (PRD §5 F-021, §13.2)."""
     query = (
         select(MentorProfile)
-        .options(selectinload(MentorProfile.user))
+        .options(
+            selectinload(MentorProfile.user),
+            selectinload(MentorProfile.verification_checks),
+        )
         .where(MentorProfile.user_id == current_user.id)
     )
     res = await db.execute(query)
@@ -240,6 +293,11 @@ async def get_my_mentor_profile(
         res = await db.execute(query)
         profile = res.scalar_one()
 
+    verified = [
+        c.check_key
+        for c in getattr(profile, "verification_checks", [])
+        if getattr(c, "status", None) == "passed"
+    ]
     return MentorProfileResponse(
         id=profile.id,
         user_id=profile.user_id,
@@ -253,8 +311,14 @@ async def get_my_mentor_profile(
         rating=float(profile.rating),
         review_count=profile.review_count,
         status=profile.status,
+        years_of_experience=profile.years_of_experience,
+        outcome_statement=profile.outcome_statement,
+        intro_video_url=profile.intro_video_url,
+        portfolio_links=profile.portfolio_links or [],
+        verified_checks=verified,
         created_at=profile.created_at,
         updated_at=profile.updated_at,
+        is_demo=bool(getattr(profile, "is_demo", False)),
     )
 
 
@@ -313,6 +377,14 @@ async def update_my_mentor_profile(
             profile.languages = data.languages
         if data.avatar_url is not None:
             profile.avatar_url = data.avatar_url
+        if data.years_of_experience is not None:
+            profile.years_of_experience = data.years_of_experience
+        if data.outcome_statement is not None:
+            profile.outcome_statement = data.outcome_statement
+        if data.intro_video_url is not None:
+            profile.intro_video_url = data.intro_video_url
+        if data.portfolio_links is not None:
+            profile.portfolio_links = data.portfolio_links
 
         profile.updated_at = now
 
@@ -322,6 +394,10 @@ async def update_my_mentor_profile(
         "niches": list(profile.niches),
         "languages": list(profile.languages),
         "avatar_url": profile.avatar_url,
+        "years_of_experience": profile.years_of_experience,
+        "outcome_statement": profile.outcome_statement,
+        "intro_video_url": profile.intro_video_url,
+        "portfolio_links": list(profile.portfolio_links or []),
     }
 
     await record_audit_log(
@@ -339,6 +415,19 @@ async def update_my_mentor_profile(
 
     await db.commit()
 
+    checks_query = (
+        select(MentorProfile)
+        .options(selectinload(MentorProfile.verification_checks))
+        .where(MentorProfile.id == profile.id)
+    )
+    refreshed_profile = (await db.execute(checks_query)).scalar_one_or_none() or profile
+
+    verified = [
+        c.check_key
+        for c in getattr(refreshed_profile, "verification_checks", [])
+        if getattr(c, "status", None) == "passed"
+    ]
+
     return MentorProfileResponse(
         id=profile.id,
         user_id=profile.user_id,
@@ -352,8 +441,65 @@ async def update_my_mentor_profile(
         rating=float(profile.rating),
         review_count=profile.review_count,
         status=profile.status,
+        years_of_experience=profile.years_of_experience,
+        outcome_statement=profile.outcome_statement,
+        intro_video_url=profile.intro_video_url,
+        portfolio_links=profile.portfolio_links or [],
+        verified_checks=verified,
         created_at=profile.created_at,
         updated_at=profile.updated_at,
+        is_demo=bool(getattr(profile, "is_demo", False)),
+    )
+
+
+async def get_mentor_profile_by_id(
+    db: AsyncSession,
+    mentor_id: uuid.UUID,
+) -> MentorProfileResponse:
+    """Fetch public mentor profile by ID with verification badges and structured fields (v3 Phase 3)."""
+    query = (
+        select(MentorProfile)
+        .options(
+            selectinload(MentorProfile.user),
+            selectinload(MentorProfile.verification_checks),
+        )
+        .where(or_(MentorProfile.id == mentor_id, MentorProfile.user_id == mentor_id))
+    )
+    res = await db.execute(query)
+    profile = res.scalar_one_or_none()
+    if not profile or profile.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Active mentor profile not found",
+        )
+
+    verified = [
+        c.check_key
+        for c in getattr(profile, "verification_checks", [])
+        if getattr(c, "status", None) == "passed"
+    ]
+    user = profile.user
+    return MentorProfileResponse(
+        id=profile.id,
+        user_id=profile.user_id,
+        name=user.name if user else "Mentor",
+        email=user.email if user else "",
+        city=profile.city,
+        bio=profile.bio,
+        niches=profile.niches,
+        languages=profile.languages,
+        avatar_url=profile.avatar_url,
+        rating=float(profile.rating),
+        review_count=profile.review_count,
+        status=profile.status,
+        years_of_experience=profile.years_of_experience,
+        outcome_statement=profile.outcome_statement,
+        intro_video_url=profile.intro_video_url,
+        portfolio_links=profile.portfolio_links or [],
+        verified_checks=verified,
+        created_at=profile.created_at,
+        updated_at=profile.updated_at,
+        is_demo=bool(getattr(profile, "is_demo", False)),
     )
 
 
@@ -1108,18 +1254,24 @@ async def get_mentor_mentee_detail(
         )
 
     # 6. Run Mentor Brief Agent
-    brief_out = await run_mentor_brief_agent(
-        entrepreneur_name=mentee_user.name,
-        business_name=biz.name if biz else "New Venture",
-        niche=biz.niche if biz else "Business",
-        city=biz.city if biz else "Pakistan",
-        budget_pkr=biz.budget_pkr if biz else 20000,
-        tasks_total=tasks_total,
-        tasks_completed=tasks_completed,
-        content_posted=content_items_posted,
-        mentee_notes=latest_booking_notes,
-        competitor_gap=competitor_gap,
-        products_summary=products_summary,
+    brief_out, _ = await run_traced(
+        db,
+        "mentor_brief",
+        current_user.id,
+        biz.id if biz else None,
+        lambda: run_mentor_brief_agent(
+            entrepreneur_name=mentee_user.name,
+            business_name=biz.name if biz else "New Venture",
+            niche=biz.niche if biz else "Business",
+            city=biz.city if biz else "Pakistan",
+            budget_pkr=biz.budget_pkr if biz else 20000,
+            tasks_total=tasks_total,
+            tasks_completed=tasks_completed,
+            content_posted=content_items_posted,
+            mentee_notes=latest_booking_notes,
+            competitor_gap=competitor_gap,
+            products_summary=products_summary,
+        ),
     )
 
     mentor_brief_data = MenteeBriefData(

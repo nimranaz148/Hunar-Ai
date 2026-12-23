@@ -2,7 +2,7 @@
 
 import datetime as dt
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,6 +45,9 @@ class ContentCalendarResponse(BaseModel):
     weekly_themes: list[WeeklyThemeItem] = Field(default_factory=list)
     format_distribution: dict[str, Any] = Field(default_factory=dict)
     day_briefs: list[DayBriefItem] = Field(default_factory=list)
+    generated_by: Literal["ai", "template"] | None = Field(
+        default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
+    )
     revision_notes: str | None = None
     approved_at: dt.datetime | None = None
     created_at: dt.datetime | None = None
@@ -114,6 +117,9 @@ class ContentItemResponse(BaseModel):
     status: str
     posted_at: dt.datetime | None = None
     post_url: str | None = None
+    generated_by: Literal["ai", "template"] | None = Field(
+        default=None, description="Who wrote it: the LLM or a rule-based fallback (template)."
+    )
     created_at: dt.datetime | None = None
     updated_at: dt.datetime | None = None
 
@@ -171,3 +177,55 @@ class MarkPostAsPostedRequest(BaseModel):
     post_url: str | None = Field(
         default=None, max_length=500, description="Optional live social post URL"
     )
+
+
+# --------------------------------------------------------------------------- AI post editor (v3 P1)
+
+PostField = Literal["hook", "caption", "cta", "hashtags", "image_prompt"]
+
+
+class PostFields(BaseModel):
+    """The editable parts of a post."""
+
+    hook: str = Field(max_length=500)
+    caption: str = Field(max_length=5000)
+    cta: str = Field(default="", max_length=500)
+    hashtags: list[str] = Field(default_factory=list, max_length=30)
+    image_prompt: dict[str, Any] | None = None
+
+
+class AiEditRequest(BaseModel):
+    instruction: str = Field(min_length=2, max_length=500)
+    fields: list[PostField] | None = Field(
+        default=None, description="Limit the edit to these fields; all when omitted."
+    )
+
+
+class AiEditProposalResponse(BaseModel):
+    """A proposal only: nothing is saved until she accepts it."""
+
+    before: PostFields
+    after: PostFields
+    qa_notes: list[str] = Field(default_factory=list, description="What Content QA changed.")
+    generated_by: Literal["ai", "template"]
+    remaining_runs: int
+    daily_limit: int
+
+
+class AcceptPostVersionRequest(BaseModel):
+    fields: PostFields
+    source: Literal["ai", "user"] = Field(
+        description="'ai' when accepting the proposal as is, 'user' after editing it by hand."
+    )
+    instruction: str | None = Field(default=None, max_length=500)
+
+
+class ContentItemVersionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    content_item_id: uuid.UUID
+    fields_json: dict[str, Any]
+    source: Literal["user", "ai", "qa"]
+    instruction: str | None = None
+    created_at: dt.datetime

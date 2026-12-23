@@ -141,6 +141,33 @@ async def seed_program(session: AsyncSession) -> Program:
     return program
 
 
+async def seed_pilot_program(session: AsyncSession) -> Program:
+    """Ensure Hunar Pilot Cohort 2026 exists (v3 Phase 5 Task 95)."""
+    prog_name = "Hunar Pilot Cohort 2026"
+    invite_code = "PILOT2026"
+
+    result = await session.execute(select(Program).where(Program.invite_code == invite_code))
+    program = result.scalar_one_or_none()
+
+    if not program:
+        program = Program(
+            id=uuid.uuid4(),
+            name=prog_name,
+            invite_code=invite_code,
+            is_pilot=True,
+        )
+        session.add(program)
+        await session.flush()
+        logger.info(f"Created Pilot Program: {prog_name} (Code: {invite_code})")
+    else:
+        if not program.is_pilot:
+            program.is_pilot = True
+            await session.flush()
+        logger.info(f"Pilot Program already exists: {prog_name}")
+
+    return program
+
+
 async def seed_feature_flags(session: AsyncSession) -> list[FeatureFlag]:
     """Ensure core system feature flags exist."""
     flags_data = [
@@ -263,6 +290,7 @@ async def seed_mentors(session: AsyncSession) -> list[MentorProfile]:
                 status="active",
                 language="roman_ur",
                 force_password_change=False,
+                is_demo=True,
             )
             session.add(user)
             await session.flush()
@@ -282,6 +310,7 @@ async def seed_mentors(session: AsyncSession) -> list[MentorProfile]:
                 bio=m["bio"],
                 rating=m["rating"],
                 review_count=m["review_count"],
+                is_demo=True,
                 status="active",
             )
             session.add(profile)
@@ -573,6 +602,7 @@ async def seed_entrepreneurs(
                 program_id=program.id,
                 language="roman_ur",
                 force_password_change=False,
+                is_demo=True,
             )
             session.add(user)
             await session.flush()
@@ -912,6 +942,7 @@ async def seed_all(
 
     admin = await seed_super_admin(session)
     program = await seed_program(session)
+    pilot_program = await seed_pilot_program(session)
     flags = await seed_feature_flags(session)
     mentors = await seed_mentors(session)
     entrepreneurs = await seed_entrepreneurs(session, program, mentors)

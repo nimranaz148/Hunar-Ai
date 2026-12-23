@@ -1,5 +1,6 @@
 "use client";
 
+import { AppShell } from "@/components/layout/AppShell";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -43,15 +44,17 @@ function formatDate(dateStr: string): string {
 
 export default function MentorEarningsPage(): React.ReactElement {
   return (
-    <Suspense
-      fallback={
-        <div className="py-12">
-          <LoadingState message="Loading earnings report..." />
-        </div>
-      }
-    >
-      <MentorEarningsContent />
-    </Suspense>
+    <AppShell role="mentor" pageTitle="Earnings">
+      <Suspense
+        fallback={
+          <div className="py-12">
+            <LoadingState message="Loading earnings report..." />
+          </div>
+        }
+      >
+        <MentorEarningsContent />
+      </Suspense>
+    </AppShell>
   );
 }
 
@@ -153,10 +156,10 @@ function MentorEarningsContent(): React.ReactElement {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Earnings & Escrow Ledger
+            Earnings & Payment Ledger
           </h1>
           <p className="text-sm text-muted-foreground">
-            Review released advisory income, pending escrow holds, and transaction history (F-026 / R-006).
+            Review released advisory income, pending payment holds, and transaction history.
           </p>
         </div>
 
@@ -213,7 +216,7 @@ function MentorEarningsContent(): React.ReactElement {
       {/* Loading state */}
       {isLoading && !data && (
         <div className="py-12">
-          <LoadingState message="Loading your earnings and escrow report..." />
+          <LoadingState message="Loading your earnings and payment report..." />
         </div>
       )}
 
@@ -249,11 +252,11 @@ function MentorEarningsContent(): React.ReactElement {
               </span>
             </div>
 
-            {/* In Escrow */}
+            {/* On payment hold */}
             <div className="p-5 rounded-xl border border-border bg-card shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="text-xs font-medium uppercase tracking-wider">
-                  In Escrow (Pending)
+                  Payment Hold (Pending)
                 </span>
                 <Clock className="w-4 h-4 text-amber-600" />
               </div>
@@ -298,22 +301,22 @@ function MentorEarningsContent(): React.ReactElement {
             </div>
           </div>
 
-          {/* Simulated Escrow Guarantee Trust Banner */}
+          {/* Demo payment Guarantee Trust Banner */}
           <div className="p-4 rounded-xl border border-emerald-300 bg-emerald-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-950">
             <div className="flex items-start sm:items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
               <div>
                 <span className="font-semibold block sm:inline">
-                  Simulated Escrow Payout Protocol:
+                  Demo payment:
                 </span>{" "}
                 <span>
-                  Entrepreneur payments are deposited into Hunar escrow when booked and released directly to your simulated account upon session completion. 0% platform fee during early pilot.
+                  No real money moves yet. A booked session shows as a payment hold and is marked released once the session is completed. 0% platform fee during the pilot.
                 </span>
               </div>
             </div>
             <div className="shrink-0 flex items-center gap-1.5 font-medium px-2.5 py-1 rounded-md bg-white/80 border border-emerald-200">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Raast / Direct Bank Active</span>
+              <span>Demo payment</span>
             </div>
           </div>
 
@@ -380,7 +383,7 @@ function MentorEarningsContent(): React.ReactElement {
                   Transaction Ledger
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Complete history of advisory session payouts and escrow statuses.
+                  Complete history of advisory session payouts and payment hold statuses.
                 </p>
               </div>
 
@@ -389,7 +392,7 @@ function MentorEarningsContent(): React.ReactElement {
                 {[
                   { id: "all", label: "All" },
                   { id: "released", label: "Released" },
-                  { id: "held", label: "In Escrow" },
+                  { id: "held", label: "Payment Hold" },
                   { id: "refunded", label: "Refunded" },
                 ].map((pill) => (
                   <button
@@ -441,7 +444,7 @@ function MentorEarningsContent(): React.ReactElement {
                       <th className="py-3 px-2">Mentee</th>
                       <th className="py-3 px-2">Service / Offering</th>
                       <th className="py-3 px-2 text-right">Gross Fee</th>
-                      <th className="py-3 px-2 text-center">Escrow Status</th>
+                      <th className="py-3 px-2 text-center">Payment Status</th>
                       <th className="py-3 px-2 text-center">Session Status</th>
                     </tr>
                   </thead>

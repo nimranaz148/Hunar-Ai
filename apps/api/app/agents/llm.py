@@ -17,6 +17,7 @@ from agents import Agent, Model, OpenAIChatCompletionsModel, Runner
 from openai import APIConnectionError, APIStatusError, AsyncOpenAI, RateLimitError
 
 from app.agents.config import PLACEHOLDER_KEYS, agent_config
+from app.agents.source import mark_template, note_llm_answer
 
 logger = logging.getLogger(__name__)
 
@@ -95,9 +96,11 @@ class FallbackModel(Model):
         for label, model in self._order():
             p_args, p_kwargs = _adapt_for_provider(label, args, kwargs)
             try:
-                return await asyncio.wait_for(
+                response = await asyncio.wait_for(
                     model.get_response(*p_args, **p_kwargs), timeout=PROVIDER_TIMEOUT_S
                 )
+                note_llm_answer()
+                return response
             except Exception as exc:
                 last = exc
                 _cooldowns[label] = time.monotonic() + _cooldown_for(exc)
@@ -112,6 +115,7 @@ class FallbackModel(Model):
                 async for event in model.stream_response(*args, **kwargs):
                     started = True
                     yield event
+                note_llm_answer()
                 return
             except Exception as exc:
                 if started:  # cannot switch providers mid-stream
@@ -222,9 +226,11 @@ async def run_structured[T](agent: Agent, prompt: str, output_type: type[T]) -> 
         result = await run_with_failover(lambda: agent, prompt, max_turns=8)
     except Exception as exc:
         logger.error("Agent %s failed (%s); caller will use its fallback.", agent.name, exc)
+        mark_template()
         return None
     output = result.final_output
     if isinstance(output, output_type):
         return output
     logger.warning("Agent %s returned unexpected output type; using fallback.", agent.name)
+    mark_template()
     return None

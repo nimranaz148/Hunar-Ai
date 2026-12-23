@@ -14,15 +14,23 @@ import {
   CheckCircle2,
   XCircle,
   Search,
+  UploadCloud,
+  ExternalLink,
+  PhoneCall,
+  Video,
+  Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { ReviewModal } from "@/components/mentor/ReviewModal";
+import { ReceiptUploadModal } from "@/components/mentor/ReceiptUploadModal";
 import {
   BookingsService,
   BookingItemResponse,
   BookingDetailResponse,
   ApiError,
+  apiErrorDetail,
 } from "@/lib/api";
+import { useNow } from "@/lib/useNow";
 
 type TabFilter = "all" | "requested" | "upcoming" | "completed" | "cancelled";
 
@@ -35,6 +43,7 @@ const TAB_OPTIONS: { id: TabFilter; label: string }[] = [
 ];
 
 export default function MyBookingsPage() {
+  const now = useNow();
   const [activeTab, setActiveTab] = useState<TabFilter>("all");
   const [bookings, setBookings] = useState<BookingItemResponse[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -56,6 +65,82 @@ export default function MyBookingsPage() {
   // Review modal state (F-041)
   const [bookingToReview, setBookingToReview] =
     useState<BookingItemResponse | BookingDetailResponse | null>(null);
+
+  // Manual payment receipt modal state (Task 87)
+  const [bookingForReceipt, setBookingForReceipt] = useState<
+    BookingItemResponse | BookingDetailResponse | null
+  >(null);
+
+  // Session action items & plan state (Task 94)
+  const [isAddingToPlan, setIsAddingToPlan] = useState<boolean>(false);
+  const [addedToPlanSuccess, setAddedToPlanSuccess] = useState<boolean>(false);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState<boolean>(false);
+
+  const handleAddToPlan = async (bookingId: string) => {
+    try {
+      setIsAddingToPlan(true);
+      const res =
+        await BookingsService.addActionItemsToPlanApiV1BookingsBookingIdActionItemsAddToPlanPost(
+          {
+            bookingId,
+          }
+        );
+      setAddedToPlanSuccess(true);
+      setToastMessage(res.message);
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (err: unknown) {
+      setToastMessage(apiErrorDetail(err, "Failed to add items to launch plan"));
+    } finally {
+      setIsAddingToPlan(false);
+    }
+  };
+
+  const handleGenerateSummary = async (bookingId: string) => {
+    try {
+      setIsGeneratingSummary(true);
+      const res =
+        await BookingsService.triggerSessionSummaryApiV1BookingsBookingIdSummaryPost(
+          {
+            bookingId,
+          }
+        );
+      if (selectedBooking && selectedBooking.id === bookingId) {
+        setSelectedBooking({
+          ...selectedBooking,
+          action_items: res.action_items,
+        });
+      }
+      setToastMessage(
+        res.generated_by === "SessionSummaryAgent"
+          ? `Generated ${res.action_items.length} action items with the AI agent.`
+          : `Created ${res.action_items.length} action items from the session notes (AI unavailable).`
+      );
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (err: unknown) {
+      setToastMessage(apiErrorDetail(err, "Failed to generate action items"));
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  };
+
+  const handleReceiptUploadSuccess = (updatedBooking: BookingDetailResponse) => {
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === updatedBooking.id
+          ? {
+              ...b,
+              receipt_status: updatedBooking.receipt_status,
+              payment_status: updatedBooking.payment_status,
+            }
+          : b
+      )
+    );
+    if (selectedBooking?.id === updatedBooking.id) {
+      setSelectedBooking(updatedBooking);
+    }
+    setToastMessage("Payment receipt submitted successfully! Admin will verify and activate payment protection.");
+    setTimeout(() => setToastMessage(null), 5000);
+  };
 
   const handleReviewSuccess = (updatedBooking: BookingDetailResponse) => {
     setBookings((prev) =>
@@ -209,7 +294,7 @@ export default function MyBookingsPage() {
         setSelectedBooking(updated);
       }
 
-      setToastMessage("Booking successfully cancelled. Simulated escrow payment has been refunded.");
+      setToastMessage("Booking successfully cancelled. The demo payment hold has been refunded.");
       setTimeout(() => setToastMessage(null), 5000);
       setBookingToCancel(null);
     } catch (err: unknown) {
@@ -285,13 +370,13 @@ export default function MyBookingsPage() {
     }
   };
 
-  const getEscrowBadge = (paymentStatus?: string) => {
+  const getPaymentProtectionBadge = (paymentStatus?: string) => {
     switch (paymentStatus) {
       case "held":
         return (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
             <ShieldCheck className="w-3 h-3 text-amber-600" />
-            Escrow Held
+            Payment Held
           </span>
         );
       case "released":
@@ -305,12 +390,52 @@ export default function MyBookingsPage() {
         return (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 bg-zinc-500/10 px-2 py-0.5 rounded border border-zinc-500/20">
             <ShieldCheck className="w-3 h-3 text-zinc-500" />
-            Escrow Refunded
+            Payment Refunded
           </span>
         );
       default:
         return null;
     }
+  };
+
+  const getPaymentModeBadge = (paymentMode?: string, receiptStatus?: string) => {
+    if (paymentMode === "manual") {
+      switch (receiptStatus) {
+        case "confirmed":
+          return (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+              Manual: Confirmed
+            </span>
+          );
+        case "submitted":
+          return (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+              <Clock className="w-3 h-3 text-amber-600" />
+              Receipt Reviewing
+            </span>
+          );
+        case "rejected":
+          return (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">
+              <XCircle className="w-3 h-3 text-red-600" />
+              Receipt Rejected
+            </span>
+          );
+        default:
+          return (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+              <AlertCircle className="w-3 h-3 text-rose-600" />
+              Receipt Pending
+            </span>
+          );
+      }
+    }
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
+        Demo Mode (Protected)
+      </span>
+    );
   };
 
   const formatServiceType = (type: string) => {
@@ -350,13 +475,13 @@ export default function MyBookingsPage() {
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-accent)] uppercase tracking-wider">
               <Calendar className="w-4 h-4" />
-              <span>Phase 3 — Mentor Pro Panel</span>
+              <span>Mentor Marketplace</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-fg)] mt-1">
               My Mentorship Bookings
             </h1>
             <p className="text-sm text-[var(--color-fg-muted)] mt-1">
-              Review your scheduled 1-on-1 sessions, track mentor responses, and monitor simulated escrow protection.
+              Review your scheduled 1-on-1 sessions, track mentor responses, and track each demo payment hold.
             </p>
           </div>
 
@@ -378,6 +503,44 @@ export default function MyBookingsPage() {
             </Link>
           </div>
         </div>
+
+        {/* Task 93: 15-Minute Session Urgency Banner */}
+        {(() => {
+          const urgentSession = bookings.find((b) => {
+            if (b.status !== "accepted" && b.status !== "scheduled") return false;
+            if (!b.scheduled_at) return false;
+            const diffMins = (new Date(b.scheduled_at).getTime() - now) / 60000;
+            return diffMins >= -60 && diffMins <= 15;
+          });
+
+          if (!urgentSession) return null;
+
+          return (
+            <div className="bg-purple-600 text-white rounded-[var(--radius-lg)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg animate-in fade-in duration-200">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-white/20 rounded-full shrink-0">
+                  <Video className="w-5 h-5 text-white animate-pulse" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm">
+                    Mentoring Session Starting Now / In 15 Minutes
+                  </h3>
+                  <p className="text-xs text-purple-100 mt-0.5">
+                    Your session with <strong>{urgentSession.mentor_name}</strong> ({urgentSession.service_title}) is ready to join.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={`/sessions/${urgentSession.id}`}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white text-purple-700 font-bold text-xs rounded-[var(--radius-md)] hover:bg-purple-50 transition-colors shadow shrink-0"
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span>Join Live Audio Room</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          );
+        })()}
 
         {/* Toast Alert */}
         {toastMessage && (
@@ -466,7 +629,7 @@ export default function MyBookingsPage() {
             </h3>
             <p className="text-sm text-[var(--color-fg-muted)] max-w-md mx-auto">
               {activeTab === "all"
-                ? "You haven't requested any mentor sessions yet. Browse our verified Pakistani advisors and book customized strategic guidance."
+                ? "You haven't requested any mentor sessions yet. Browse mentors approved by Hunar admin and book customized strategic guidance."
                 : `There are currently no bookings matching the "${activeTab}" status.`}
             </p>
             <div className="pt-2">
@@ -538,7 +701,7 @@ export default function MyBookingsPage() {
                       </div>
                     </div>
 
-                    {/* Schedule & Escrow Info */}
+                    {/* Schedule & Payment Hold Info */}
                     <div className="bg-[var(--color-surface-hover)]/60 rounded-[var(--radius-md)] p-3 space-y-1.5 border border-[var(--color-border)]/50">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-[var(--color-fg-muted)] flex items-center gap-1.5">
@@ -558,8 +721,11 @@ export default function MyBookingsPage() {
                       </div>
 
                       <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--color-border)]/50">
-                        <span className="text-[var(--color-fg-muted)]">Escrow:</span>
-                        {getEscrowBadge(booking.payment_status)}
+                        <span className="text-[var(--color-fg-muted)]">Payment:</span>
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          {getPaymentModeBadge(booking.payment_mode, booking.receipt_status)}
+                          {getPaymentProtectionBadge(booking.payment_status)}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -574,6 +740,18 @@ export default function MyBookingsPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {booking.payment_mode === "manual" &&
+                        booking.receipt_status !== "confirmed" &&
+                        booking.status !== "cancelled" &&
+                        booking.status !== "declined" && (
+                          <button
+                            onClick={() => setBookingForReceipt(booking)}
+                            className="px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-[var(--radius-md)] transition-colors flex items-center gap-1"
+                          >
+                            <UploadCloud className="w-3.5 h-3.5" />
+                            <span>{booking.receipt_status === "rejected" ? "Re-upload" : "Proof"}</span>
+                          </button>
+                        )}
                       {booking.status === "completed" && (
                         <button
                           onClick={() => setBookingToReview(booking)}
@@ -588,6 +766,15 @@ export default function MyBookingsPage() {
                           <span className="text-amber-500">★</span>
                           Reviewed
                         </span>
+                      )}
+                      {(booking.status === "accepted" || booking.status === "scheduled") && (
+                        <Link
+                          href={`/sessions/${booking.id}`}
+                          className="px-2.5 py-1.5 text-xs font-semibold text-purple-700 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 rounded-[var(--radius-md)] transition-colors flex items-center gap-1 shadow-xs"
+                        >
+                          <Video className="w-3.5 h-3.5" />
+                          <span>Join Call</span>
+                        </Link>
                       )}
                       {isEligibleForCancel && (
                         <button
@@ -654,7 +841,7 @@ export default function MyBookingsPage() {
 
                 {!isLoadingDetail && selectedBooking && (
                   <>
-                    {/* Status & Escrow Bar */}
+                    {/* Status & Payment Hold Bar */}
                     <div className="flex items-center justify-between bg-[var(--color-surface-hover)] p-3 rounded-[var(--radius-md)] border border-[var(--color-border)]">
                       <div>
                         <span className="text-xs text-[var(--color-fg-subtle)] block">Current Status</span>
@@ -662,7 +849,10 @@ export default function MyBookingsPage() {
                       </div>
                       <div className="text-right">
                         <span className="text-xs text-[var(--color-fg-subtle)] block">Payment Protection</span>
-                        <div className="mt-1">{getEscrowBadge(selectedBooking.payment_status)}</div>
+                        <div className="mt-1 flex items-center gap-1.5 justify-end">
+                          {getPaymentModeBadge(selectedBooking.payment_mode, selectedBooking.receipt_status)}
+                          {getPaymentProtectionBadge(selectedBooking.payment_status)}
+                        </div>
                       </div>
                     </div>
 
@@ -689,7 +879,7 @@ export default function MyBookingsPage() {
                             {selectedBooking.mentor_name}
                           </h3>
                           <span className="text-xs text-[var(--color-fg-muted)] block">
-                            Verified Pakistani Industry Mentor
+                            Approved by Hunar admin
                           </span>
                         </div>
                       </div>
@@ -740,6 +930,132 @@ export default function MyBookingsPage() {
                       </div>
                     </div>
 
+                    {/* Meeting Link & Communication Fallback (Task 88) */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wider flex items-center justify-between">
+                        <span>Meeting &amp; Video Call</span>
+                        <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                          Video &amp; Fallback
+                        </span>
+                      </h4>
+                      <div className="p-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] space-y-3">
+                        {selectedBooking.meeting_url ? (
+                          <div className="space-y-1.5">
+                            <span className="text-xs text-[var(--color-fg-subtle)] block">
+                              Scheduled Video Link (Google Meet / Zoom):
+                            </span>
+                            <a
+                              href={selectedBooking.meeting_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] font-semibold text-xs hover:bg-[var(--color-accent-hover)] transition-colors shadow-[var(--shadow-sm)]"
+                            >
+                              <Video className="w-4 h-4" />
+                              <span>Join Scheduled Video Session</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+                        ) : (
+                          <div className="text-xs text-[var(--color-fg-muted)] flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+                            <span>Meeting link will be posted by the mentor upon confirming schedule.</span>
+                          </div>
+                        )}
+
+                        {selectedBooking.phone_contact && (
+                          <div className="pt-2 border-t border-[var(--color-border)] flex items-center justify-between text-xs">
+                            <span className="text-[var(--color-fg-subtle)] flex items-center gap-1.5">
+                              <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
+                              Backup Contact (Phone / WhatsApp):
+                            </span>
+                            <a
+                              href={`https://wa.me/${selectedBooking.phone_contact.replace(/[^0-9]/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-emerald-700 hover:underline"
+                            >
+                              {selectedBooking.phone_contact}
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Manual Payment Receipt Info (Task 87) */}
+                    {selectedBooking.payment_mode === "manual" && (
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wider flex items-center justify-between">
+                          <span>Protected Manual Payment</span>
+                          {getPaymentModeBadge(selectedBooking.payment_mode, selectedBooking.receipt_status)}
+                        </h4>
+                        <div className="p-4 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] space-y-3">
+                          <div className="text-xs text-[var(--color-fg-muted)] leading-relaxed">
+                            {selectedBooking.receipt_status === "confirmed" && (
+                              <p className="text-emerald-700 font-medium flex items-center gap-1.5">
+                                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                                Payment verified and locked securely until session delivery.
+                              </p>
+                            )}
+                            {selectedBooking.receipt_status === "submitted" && (
+                              <p className="text-amber-700 flex items-center gap-1.5">
+                                <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                                Payment proof submitted on{" "}
+                                {selectedBooking.receipt_uploaded_at
+                                  ? new Date(selectedBooking.receipt_uploaded_at).toLocaleDateString()
+                                  : "today"}
+                                . Hunar admin is reviewing your receipt.
+                              </p>
+                            )}
+                            {selectedBooking.receipt_status === "rejected" && (
+                              <div className="space-y-1 text-red-700">
+                                <p className="font-semibold flex items-center gap-1.5">
+                                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                                  Receipt was rejected by Admin.
+                                </p>
+                                {selectedBooking.receipt_note && (
+                                  <p className="text-2xs bg-red-500/10 p-2 rounded border border-red-500/20">
+                                    Reason: {selectedBooking.receipt_note}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                            {selectedBooking.receipt_status === "none" && (
+                              <p className="text-rose-700">
+                                You selected manual bank/mobile wallet payment. Please upload your payment receipt below to confirm booking.
+                              </p>
+                            )}
+                          </div>
+
+                          {selectedBooking.receipt_url && (
+                            <div className="pt-2 border-t border-[var(--color-border)]">
+                              <a
+                                href={selectedBooking.receipt_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-[var(--color-accent)] hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>View Uploaded Proof</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+                          )}
+
+                          {selectedBooking.receipt_status !== "confirmed" &&
+                            selectedBooking.status !== "cancelled" &&
+                            selectedBooking.status !== "declined" && (
+                              <button
+                                type="button"
+                                onClick={() => setBookingForReceipt(selectedBooking)}
+                                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-[var(--radius-md)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] hover:bg-[var(--color-accent-hover)] transition-colors"
+                              >
+                                <UploadCloud className="w-4 h-4" />
+                                <span>{selectedBooking.receipt_status === "rejected" ? "Upload New Receipt" : "Upload Payment Receipt"}</span>
+                              </button>
+                            )}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Entrepreneur's Goals / Notes */}
                     <div className="space-y-2">
                       <h4 className="text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wider">
@@ -758,13 +1074,113 @@ export default function MyBookingsPage() {
                     {selectedBooking.session_notes && (
                       <div className="space-y-2">
                         <h4 className="text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wider">
-                          Mentor Session Feedback & Action Items
+                          Mentor Session Feedback
                         </h4>
                         <div className="p-3 rounded-[var(--radius-md)] border border-emerald-500/20 bg-emerald-500/5 text-sm text-[var(--color-fg)] leading-relaxed">
                           {selectedBooking.session_notes}
                         </div>
                       </div>
                     )}
+
+                    {/* Session Verification & Overlap Minutes (Task 91) */}
+                    {(selectedBooking.status === "completed" || (selectedBooking.verified_minutes ?? 0) > 0) && (
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wider">
+                          Session Attendance Verification
+                        </h4>
+                        <div className="p-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-purple-600" />
+                            <span className="font-medium text-[var(--color-fg)]">
+                              Verified Overlapping Presence:
+                            </span>
+                            <span className="font-bold text-purple-700">
+                              {selectedBooking.verified_minutes ?? 0} mins
+                            </span>
+                          </div>
+                          {selectedBooking.delivered ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              Delivered (&ge; 50%)
+                            </span>
+                          ) : selectedBooking.no_show ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">
+                              <AlertCircle className="w-3 h-3 text-rose-600" />
+                              No Show / Incomplete
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Session Action Items (Task 94) */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wider">
+                          Action Items ({selectedBooking.action_items?.length || 0})
+                        </h4>
+                        {selectedBooking.status === "completed" && (!selectedBooking.action_items || selectedBooking.action_items.length === 0) && (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateSummary(selectedBooking.id)}
+                            disabled={isGeneratingSummary}
+                            className="text-xs font-semibold text-purple-600 hover:text-purple-700 hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Sparkles className="w-3 h-3 text-purple-600" />
+                            <span>{isGeneratingSummary ? "Extracting..." : "Extract with AI Agent"}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedBooking.action_items && selectedBooking.action_items.length > 0 ? (
+                        <div className="space-y-3">
+                          <div className="space-y-2">
+                            {selectedBooking.action_items.map((item, idx) => (
+                              <div
+                                key={item.id || idx}
+                                className="p-3 rounded-[var(--radius-md)] border border-purple-500/20 bg-purple-500/5 flex items-start gap-2 text-sm text-[var(--color-fg)]"
+                              >
+                                <CheckCircle2 className="w-4 h-4 text-purple-600 mt-0.5 shrink-0" />
+                                <div className="flex-1 space-y-1">
+                                  <p className="font-medium leading-relaxed">{item.title}</p>
+                                  {item.description && (
+                                    <p className="text-xs text-[var(--color-fg-muted)] leading-relaxed">
+                                      {item.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleAddToPlan(selectedBooking.id)}
+                            disabled={isAddingToPlan || addedToPlanSuccess}
+                            className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-[var(--radius-md)] transition-colors ${
+                              addedToPlanSuccess
+                                ? "bg-emerald-600 text-white cursor-default"
+                                : "bg-purple-600 text-white hover:bg-purple-700 cursor-pointer"
+                            } disabled:opacity-50`}
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>
+                              {addedToPlanSuccess
+                                ? "Action Items Added to Launch Plan!"
+                                : isAddingToPlan
+                                ? "Adding to Launch Plan..."
+                                : "Add All Action Items to My Launch Plan"}
+                            </span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="p-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-xs text-[var(--color-fg-subtle)] italic">
+                          {selectedBooking.status === "completed"
+                            ? "No action items extracted yet. Click 'Extract with AI Agent' above to extract from notes & chat."
+                            : "Action items will be extracted by the Session Summary Agent after the session is completed."}
+                        </div>
+                      )}
+                    </div>
 
                     {/* Entrepreneur Review (if reviewed) */}
                     {selectedBooking.review && (
@@ -862,9 +1278,9 @@ export default function MyBookingsPage() {
               </div>
 
               <div className="bg-[var(--color-surface-hover)] rounded-[var(--radius-md)] p-3 text-xs text-[var(--color-fg-muted)] space-y-1">
-                <p className="font-semibold text-[var(--color-fg)]">Escrow Guarantee:</p>
+                <p className="font-semibold text-[var(--color-fg)]">Payment hold:</p>
                 <p>
-                  Your simulated escrow deposit of{" "}
+                  Your demo payment hold of{" "}
                   <strong>Rs {bookingToCancel.amount_pkr.toLocaleString()}</strong> will be
                   immediately refunded to your balance.
                 </p>
@@ -906,6 +1322,14 @@ export default function MyBookingsPage() {
             booking={bookingToReview}
             onClose={() => setBookingToReview(null)}
             onSuccess={handleReviewSuccess}
+          />
+        )}
+        {bookingForReceipt && (
+          <ReceiptUploadModal
+            isOpen={!!bookingForReceipt}
+            booking={bookingForReceipt}
+            onClose={() => setBookingForReceipt(null)}
+            onSuccess={handleReceiptUploadSuccess}
           />
         )}
       </div>

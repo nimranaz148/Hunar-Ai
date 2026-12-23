@@ -195,7 +195,7 @@ describe("CohortDashboardPage (Task 51 / F-028 / D-003)", () => {
     expect(screen.getAllByText("5").length).toBeGreaterThan(0);
 
     // Sub-KPIs
-    expect(screen.getByText("6 Verified Mentors")).toBeInTheDocument();
+    expect(screen.getByText("6 Approved Mentors")).toBeInTheDocument();
     expect(screen.getByText("12 Sessions Booked")).toBeInTheDocument();
 
     // Dropdown contains programs

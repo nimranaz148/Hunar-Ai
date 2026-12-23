@@ -13,9 +13,14 @@ import {
   X,
   BadgeCheck,
   AlertCircle,
+  ShieldCheck,
+  CheckCircle2,
+  Briefcase,
+  Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MentorTrackRecord } from "@/components/mentor/MentorTrackRecord";
 import {
   ServicesService,
   type MentorServiceItemResponse,
@@ -32,12 +37,24 @@ const NICHES = [
   { id: "digital", label: "Digital & Social Media" },
 ];
 
+
+
 const SERVICE_TYPES = [
   { id: "all", label: "All Formats" },
   { id: "session", label: "1-on-1 Strategy Session" },
   { id: "review", label: "Catalog / Profile Audit" },
   { id: "done_with_you", label: "Done-With-You Setup" },
   { id: "package", label: "Full Growth Package" },
+];
+
+
+
+const ALL_VERIFICATION_CHECKS: { key: string; label: string }[] = [
+  { key: "email_verified", label: "Email Verified" },
+  { key: "identity_checked", label: "Identity Verified (CNIC)" },
+  { key: "experience_reviewed", label: "Experience Reviewed" },
+  { key: "phone_verified", label: "Phone Verified" },
+  { key: "bank_account_verified", label: "Bank Account Verified" },
 ];
 
 export default function BrowseMentorsPage() {
@@ -51,6 +68,7 @@ export default function BrowseMentorsPage() {
   const [selectedNiche, setSelectedNiche] = useState("all");
   const [selectedType, setSelectedType] = useState("all");
   const [maxPrice, setMaxPrice] = useState<number | "">("");
+  const [hideDemo, setHideDemo] = useState(false);
 
   // Slide-over detail state
   const [selectedService, setSelectedService] = useState<MentorServiceDetailResponse | null>(null);
@@ -128,10 +146,13 @@ export default function BrowseMentorsPage() {
     setSelectedNiche("all");
     setSelectedType("all");
     setMaxPrice("");
+    setHideDemo(false);
   };
 
   const hasActiveFilters =
-    searchQuery !== "" || selectedNiche !== "all" || selectedType !== "all" || maxPrice !== "";
+    searchQuery !== "" || selectedNiche !== "all" || selectedType !== "all" || maxPrice !== "" || hideDemo;
+
+  const displayedServices = services.filter((svc) => !hideDemo || !svc.mentor_is_demo);
 
   const formatNicheLabel = (id: string) => {
     const found = NICHES.find((n) => n.id === id);
@@ -167,7 +188,7 @@ export default function BrowseMentorsPage() {
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-accent)] uppercase tracking-wider">
               <Users className="w-4 h-4" />
-              <span>Phase 3 — Mentor Pro Panel</span>
+              <span>Mentor Marketplace</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-fg)] mt-1">
               Browse Mentor Services
@@ -271,14 +292,26 @@ export default function BrowseMentorsPage() {
               );
             })}
 
-            {hasActiveFilters && (
-              <button
-                onClick={handleClearFilters}
-                className="text-xs font-semibold text-[var(--color-accent)] hover:underline ml-auto whitespace-nowrap pl-3"
-              >
-                Clear all filters
-              </button>
-            )}
+            <div className="flex items-center gap-2 ml-auto pl-2">
+              <label className="inline-flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={hideDemo}
+                  onChange={(e) => setHideDemo(e.target.checked)}
+                  className="rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)]"
+                />
+                <span>Hide Demo</span>
+              </label>
+
+              {hasActiveFilters && (
+                <button
+                  onClick={handleClearFilters}
+                  className="text-xs font-semibold text-[var(--color-accent)] hover:underline whitespace-nowrap pl-2"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -313,7 +346,7 @@ export default function BrowseMentorsPage() {
               </div>
             ))}
           </div>
-        ) : services.length === 0 ? (
+        ) : displayedServices.length === 0 ? (
           <EmptyState
             title="No mentor services found"
             description={
@@ -336,12 +369,12 @@ export default function BrowseMentorsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-[var(--color-fg-muted)] px-1">
               <span>
-                Showing <strong>{services.length}</strong> active coaching services
+                Showing <strong>{displayedServices.length}</strong> active coaching services
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((svc) => (
+              {displayedServices.map((svc) => (
                 <div
                   key={svc.id}
                   className="group bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-accent)] rounded-[var(--radius-lg)] p-6 shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all flex flex-col justify-between"
@@ -363,15 +396,42 @@ export default function BrowseMentorsPage() {
                           )}
                         </div>
                         <div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-semibold text-sm text-[var(--color-fg)] leading-tight">
                               {svc.mentor_name}
                             </span>
-                            <BadgeCheck className="w-4 h-4 text-[var(--color-accent)] flex-shrink-0" />
+                            {svc.mentor_is_demo && (
+                              <span
+                                data-testid="demo-data-badge"
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                                title="Seeded demo mentor profile"
+                              >
+                                Demo Data
+                              </span>
+                            )}
+                            {svc.mentor_verified_checks && svc.mentor_verified_checks.length > 0 ? (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                title={`Verified: ${svc.mentor_verified_checks.join(", ")}`}
+                              >
+                                <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                <span>{svc.mentor_verified_checks.length}/5 Verified</span>
+                              </span>
+                            ) : (
+                              <BadgeCheck className="w-4 h-4 text-[var(--color-accent)] flex-shrink-0" />
+                            )}
                           </div>
                           <div className="flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] mt-0.5">
                             <MapPin className="w-3 h-3" />
                             <span>{svc.mentor_city}</span>
+                            {svc.mentor_years_of_experience ? (
+                              <>
+                                <span>•</span>
+                                <span className="font-medium text-[var(--color-fg)]">
+                                  {svc.mentor_years_of_experience}+ yrs exp
+                                </span>
+                              </>
+                            ) : null}
                           </div>
                         </div>
                       </div>
@@ -404,6 +464,15 @@ export default function BrowseMentorsPage() {
                       <p className="text-xs text-[var(--color-fg-muted)] mt-1.5 line-clamp-3 leading-relaxed">
                         {svc.description}
                       </p>
+                      {svc.mentor_outcome_statement && (
+                        <div className="mt-2.5 p-2 rounded-[var(--radius-sm)] bg-[var(--color-surface-subtle)] border border-[var(--color-border)] text-2xs text-[var(--color-fg)] flex items-start gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                          <span className="line-clamp-2 italic text-[var(--color-fg-muted)]">
+                            <strong className="text-[var(--color-fg)] not-italic font-medium">Outcome Focus: </strong>
+                            &ldquo;{svc.mentor_outcome_statement}&rdquo;
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Metadata Pill */}
@@ -505,7 +574,14 @@ export default function BrowseMentorsPage() {
                         <span className="font-bold text-sm text-[var(--color-fg)]">
                           {selectedService.mentor_name}
                         </span>
-                        <BadgeCheck className="w-4 h-4 text-[var(--color-accent)]" />
+                        {selectedService.mentor_verified_checks && selectedService.mentor_verified_checks.length > 0 ? (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                            <span>Verified Mentor</span>
+                          </span>
+                        ) : (
+                          <BadgeCheck className="w-4 h-4 text-[var(--color-accent)]" />
+                        )}
                       </div>
                       <div className="flex items-center gap-1 text-xs font-semibold text-[var(--color-fg)]">
                         <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
@@ -523,6 +599,64 @@ export default function BrowseMentorsPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Mentor Verification & Experience Card */}
+                <div className="p-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-fg-subtle)] flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      Trust &amp; Verification
+                    </span>
+                    <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                      {selectedService.mentor_verified_checks?.length || 0}/5 Checks Passed
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    {ALL_VERIFICATION_CHECKS.map((check) => {
+                      const isPassed = selectedService.mentor_verified_checks?.includes(check.key);
+                      return (
+                        <div
+                          key={check.key}
+                          className={`flex items-center gap-2 p-2 rounded-[var(--radius-sm)] text-xs border ${
+                            isPassed
+                              ? "bg-emerald-500/5 text-emerald-700 border-emerald-500/20 font-medium"
+                              : "bg-[var(--color-surface-subtle)] text-[var(--color-fg-subtle)] border-dashed border-[var(--color-border)]"
+                          }`}
+                        >
+                          {isPassed ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          ) : (
+                            <div className="w-3.5 h-3.5 rounded-full border border-[var(--color-fg-subtle)] shrink-0" />
+                          )}
+                          <span className="truncate">{check.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {selectedService.mentor_outcome_statement && (
+                    <div className="pt-2 border-t border-[var(--color-border)] text-xs text-[var(--color-fg)]">
+                      <span className="font-semibold text-[var(--color-fg-muted)] block text-2xs uppercase tracking-wider">
+                        Outcome Statement:
+                      </span>
+                      <p className="italic mt-0.5">&ldquo;{selectedService.mentor_outcome_statement}&rdquo;</p>
+                    </div>
+                  )}
+
+                  {selectedService.mentor_years_of_experience && (
+                    <div className="text-2xs text-[var(--color-fg-muted)] flex items-center gap-1.5 pt-1">
+                      <Briefcase className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+                      <span>{selectedService.mentor_years_of_experience} years of hands-on sector experience</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Mentor Verified Track Record (Task 100) */}
+                <MentorTrackRecord
+                  mentorId={selectedService.mentor_id}
+                  isDemo={selectedService.mentor_is_demo}
+                />
 
                 {/* Service Details */}
                 <div className="space-y-4">
@@ -573,6 +707,17 @@ export default function BrowseMentorsPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Hunar Payment Hold & Cancellation Guarantee */}
+                <div className="p-3.5 rounded-[var(--radius-md)] bg-emerald-500/5 border border-emerald-500/20 text-xs text-[var(--color-fg)] space-y-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Hunar Payment Hold &amp; Refund Guarantee</span>
+                  </div>
+                  <p className="text-[var(--color-fg-muted)] leading-relaxed">
+                    Hunar holds your payment and only releases it to the mentor after the session is completed. If the session is cancelled or not confirmed, 100% of your funds are refunded.
+                  </p>
+                </div>
               </div>
 
               {/* Drawer Action Footer */}

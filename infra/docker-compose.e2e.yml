@@ -1,0 +1,50 @@
+# Full stack for the Playwright run (CI e2e job, or locally):
+#   docker compose -f infra/docker-compose.e2e.yml up -d --build
+# Throwaway database, seeded demo accounts, CI-only secrets. Never use these values elsewhere.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hunar
+      POSTGRES_PASSWORD: hunar_e2e
+      POSTGRES_DB: hunar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hunar"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  api:
+    build:
+      context: ../apps/api
+    environment:
+      DATABASE_URL: postgresql+asyncpg://hunar:hunar_e2e@postgres:5432/hunar
+      JWT_SECRET: e2e-only-signing-key-not-a-secret-0123456789abcdef
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      ENVIRONMENT: test
+      PYTHONPATH: /app
+    # Migrate, load the demo accounts the specs log in with, then serve. No --clean: the
+    # seed skips rows that exist, and audit_logs (append-only) cannot be wiped on a restart.
+    command: >-
+      sh -c "alembic upgrade head && python /seed/seed.py &&
+      uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    volumes:
+      - ../scripts/seed.py:/seed/seed.py:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api

@@ -137,10 +137,13 @@ export default function PricingPage() {
   };
 
   // Calculations for summary banner
+  // A product with no cost data has no real margin (it would read 100%), so it is left out.
+  const costedResults = pricingResults.filter((r) => r.unit_cost > 0);
+  const missingCostCount = pricingResults.length - costedResults.length;
   const averageMargin =
-    pricingResults.length > 0
-      ? pricingResults.reduce((acc, curr) => acc + curr.margin_pct, 0) / pricingResults.length
-      : 0;
+    costedResults.length > 0
+      ? costedResults.reduce((acc, curr) => acc + curr.margin_pct, 0) / costedResults.length
+      : null;
 
   const totalBreakEvenUnits =
     pricingResults.length > 0
@@ -154,7 +157,7 @@ export default function PricingPage() {
     <AppShell
       role="entrepreneur"
       userName={business?.name || "Entrepreneur"}
-      pageTitle="Pricing & Break-even View (F-007)"
+      pageTitle="Pricing & Break-even View"
       actions={
         business && (
           <div className="flex items-center gap-2">
@@ -199,7 +202,7 @@ export default function PricingPage() {
               href="/plan"
               className="font-medium text-[var(--color-accent)] hover:underline flex items-center gap-1"
             >
-              <span>Launch Plan Gate (F-008)</span>
+              <span>Launch Plan Gate</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -264,14 +267,16 @@ export default function PricingPage() {
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-bold text-[var(--color-fg)]">
-                    {formatPercentage(averageMargin)}
+                    {averageMargin === null ? "–" : formatPercentage(averageMargin)}
                   </span>
                   <span className="text-xs text-[var(--color-fg-muted)]">
                     Target: ≥ 35%
                   </span>
                 </div>
                 <p className="text-xs text-[var(--color-fg-muted)] mt-2">
-                  Calculated from direct ingredient and packaging costs.
+                  {missingCostCount > 0
+                    ? `${missingCostCount} product(s) have no cost data and are left out. Add their costs on the Products page.`
+                    : "Calculated from direct ingredient and packaging costs."}
                 </p>
               </div>
 
@@ -337,7 +342,7 @@ export default function PricingPage() {
                 </div>
                 <p className="text-xs text-[var(--color-fg-muted)] mt-2">
                   {allApproved
-                    ? "Pricing ready for final Launch Plan approval (F-008)."
+                    ? "Pricing ready for final Launch Plan approval."
                     : "Review product margins below and approve each item."}
                 </p>
               </div>
@@ -348,7 +353,7 @@ export default function PricingPage() {
               <div className="p-4 border-b border-[var(--color-border)] flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-[var(--color-fg)]">
-                    Product Margins & Break-even Breakdown (PRD §30.2)
+                    Product Margins & Break-even Breakdown
                   </h2>
                   <p className="text-xs text-[var(--color-fg-muted)]">
                     Deterministic unit contribution towards monthly fixed costs
@@ -376,6 +381,7 @@ export default function PricingPage() {
                       const isApproved = Boolean(item.approved_at);
                       const isApproving = approvingId === item.id;
                       const hasRisks = (item.risk_flags || []).length > 0;
+                      const hasCost = item.unit_cost > 0;
 
                       return (
                         <tr
@@ -412,15 +418,28 @@ export default function PricingPage() {
                             {formatPKR(item.price)}
                           </td>
                           <td className="px-4 py-4 whitespace-nowrap">
-                            {getMarginBadge(item.margin_pct)}
+                            {hasCost ? (
+                              getMarginBadge(item.margin_pct)
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-status-warning-fg)]">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                Add costs to see margin
+                              </span>
+                            )}
                           </td>
                           <td className="px-4 py-4 whitespace-nowrap">
-                            <span className="font-bold text-[var(--color-fg)]">
-                              {item.break_even_units}
-                            </span>
-                            <span className="text-xs text-[var(--color-fg-muted)] ml-1">
-                              units/mo
-                            </span>
+                            {hasCost ? (
+                              <>
+                                <span className="font-bold text-[var(--color-fg)]">
+                                  {item.break_even_units}
+                                </span>
+                                <span className="text-xs text-[var(--color-fg-muted)] ml-1">
+                                  units/mo
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-xs text-[var(--color-fg-muted)]">–</span>
+                            )}
                           </td>
                           <td className="px-4 py-4 whitespace-nowrap text-right">
                             {isApproved ? (
@@ -456,7 +475,7 @@ export default function PricingPage() {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-[var(--color-accent)]" />
                 <h3 className="text-base font-bold text-[var(--color-fg)]">
-                  Pricing Agent Strategic Guidance (PRD §36.13)
+                  Pricing Agent Strategic Guidance
                 </h3>
               </div>
 
@@ -495,7 +514,7 @@ export default function PricingPage() {
                 href="/plan"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-[var(--radius-sm)] bg-[var(--color-accent)] text-[var(--color-fg-inverse)] text-sm font-medium hover:opacity-90 transition-opacity shadow-xs"
               >
-                <span>Proceed to Launch Plan (F-008)</span>
+                <span>Proceed to Launch Plan</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

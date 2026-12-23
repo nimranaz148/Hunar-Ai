@@ -6,9 +6,9 @@ import { ArrowUpRight } from "lucide-react";
 import { palette } from "@/lib/palette";
 import { gsap, ScrollTrigger, SplitText, useGSAP, motion, mq } from "@/lib/gsap";
 
-/** Six stations covering the twelve PRD agents (Orchestrator, Intake, Idea Validator, Pricing,
+/** Six stations covering 12 specialist agents plus the Hunar Guide orchestrator (Intake, Idea Validator, Pricing,
  *  Launch Planner, Competitor & Trend Researcher, Content Strategist/Writer/Visual Prompt/QA,
- *  Mentor Matcher, Weekly Coach). Human gates per PRD section 36.7. */
+ *  Mentor Matcher, Mentor Brief, Weekly Coach). Human gates per PRD section 36.7. */
 const agents = [
   {
     key: "listen",
@@ -157,10 +157,10 @@ export function Agents() {
                 id="agents-title"
                 className="agt-title font-display mt-3 text-[clamp(3.5rem,9vw,9rem)] leading-[0.88]"
               >
-                Twelve agents. One team.
+                12 specialists. 1 orchestrator.
               </h2>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-fg-muted">
-                Twelve specialists work behind one chat, each doing one job and handing over to the next.
+                One orchestrator reads your message and passes it to the right specialist. Each specialist does one job.
                 Three approval gates mean none of them acts without your say-so.
               </p>
               <span className="sticker mt-6 self-start">3 human approval gates</span>

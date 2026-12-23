@@ -17,6 +17,12 @@ class GuideResponse(BaseModel):
     )
     handoffs: list[str] = Field(default_factory=list, description="Specialists that took over.")
     tools_used: list[str] = Field(default_factory=list, description="Tools/agent-tools called.")
+    remaining_daily_runs: int | None = Field(
+        default=None, description="Remaining AI runs she can start today."
+    )
+    daily_limit: int | None = Field(
+        default=None, description="Daily AI limit configured in system."
+    )
 
 
 class MentorMatchItem(BaseModel):
@@ -33,3 +39,8 @@ class MentorMatchItem(BaseModel):
 class MentorMatchResponse(BaseModel):
     source: Literal["ai", "rules"]
     items: list[MentorMatchItem]
+
+
+class AgentUsageResponse(BaseModel):
+    remaining: int = Field(description="AI runs she can still start today.")
+    limit: int = Field(description="AI runs per day (set by the Super Admin).")

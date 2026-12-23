@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,22 @@ class MentorBriefOutput(BaseModel):
     growth_priorities: list[str] = Field(
         default_factory=list,
         description="Top 2-3 actionable milestones for the mentee over the next 1-2 weeks.",
+    )
+    session_notes_summary: str = Field(
+        default="",
+        description="Key takeaways and commitments from previous mentoring sessions.",
+    )
+    action_items_status: list[str] = Field(
+        default_factory=list,
+        description="Status of agreed action items between sessions.",
+    )
+    metrics_trajectory: str = Field(
+        default="",
+        description="Summary of revenue, views, or order progress since last session.",
+    )
+    relationship_health_note: str = Field(
+        default="",
+        description="Engagement and momentum evaluation for the mentor.",
     )
 
 
@@ -159,6 +176,7 @@ async def run_mentor_brief_agent(
 
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
+        mark_template()
         return fallback
 
     try:
@@ -195,9 +213,70 @@ async def run_mentor_brief_agent(
             and len(result.final_output.focus_areas) > 0
         ):
             return result.final_output
+        mark_template()
         return fallback
     except Exception as exc:
         logger.warning(
             "Mentor Brief Agent LLM call failed, returning deterministic briefing: %s", exc
         )
+        mark_template()
         return fallback
+
+
+async def run_relationship_coach_agent(
+    entrepreneur_name: str,
+    business_name: str,
+    niche: str,
+    city: str,
+    budget_pkr: int = 20000,
+    tasks_total: int = 0,
+    tasks_completed: int = 0,
+    content_posted: int = 0,
+    session_notes: str | None = None,
+    action_items: list[str] | None = None,
+    metrics_summary: str | None = None,
+    days_since_contact: int = 0,
+    missed_sessions_count: int = 0,
+) -> MentorBriefOutput:
+    """RelationshipCoach agent extending Mentor Brief (v3 Phase 9 Task 116).
+
+    Synthesizes past session notes, action items, and mentee metrics snapshots into the next-session brief.
+    """
+    base_brief = await run_mentor_brief_agent(
+        entrepreneur_name=entrepreneur_name,
+        business_name=business_name,
+        niche=niche,
+        city=city,
+        budget_pkr=budget_pkr,
+        tasks_total=tasks_total,
+        tasks_completed=tasks_completed,
+        content_posted=content_posted,
+        mentee_notes=session_notes,
+    )
+
+    # Decorate with relationship and performance continuity
+    base_brief.session_notes_summary = (
+        session_notes.strip() if session_notes else "First ongoing session under this mentorship."
+    )
+    base_brief.action_items_status = action_items or [
+        "Review pricing spreadsheet",
+        "Publish 3 sample product reels on Instagram",
+        "Setup WhatsApp Business quick replies",
+    ]
+    base_brief.metrics_trajectory = (
+        metrics_summary.strip()
+        if metrics_summary
+        else "Steady baseline; awaiting latest weekly snapshot."
+    )
+
+    if missed_sessions_count > 0:
+        health_note = f"Needs attention: {missed_sessions_count} missed/rescheduled session(s). Re-engage with gentle accountability."
+    elif days_since_contact > 14:
+        health_note = f"At risk: {days_since_contact} days since last interaction. Proactive check-in recommended."
+    elif days_since_contact > 7:
+        health_note = f"Needs attention: {days_since_contact} days since last interaction."
+    else:
+        health_note = "Healthy cadence: active communication within the last 7 days."
+
+    base_brief.relationship_health_note = health_note
+    return base_brief

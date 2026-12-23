@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.audit import record_audit_log
+from app.core.storage import screenshot_path_from_url
 from app.models.business import Business
 from app.models.content import ContentItem
 from app.models.metrics import MetricsSnapshot
@@ -52,6 +53,9 @@ def _to_snapshot_response(snapshot: MetricsSnapshot) -> MetricsSnapshotResponse:
         inquiries=snapshot.inquiries,
         orders=snapshot.orders,
         revenue_pkr=snapshot.revenue_pkr,
+        source=snapshot.source,
+        screenshot_url=snapshot.screenshot_url,
+        extracted_data=snapshot.extracted_data,
         created_at=snapshot.created_at,
         updated_at=snapshot.updated_at,
     )
@@ -110,6 +114,14 @@ async def create_metrics_snapshot(
                 detail="Referenced content item does not belong to this business",
             )
 
+    # Security check: User cannot attach a screenshot belonging to another business (PRD v3 P8.4 / Acceptance)
+    # Only a reference the extract endpoint issued for this business is accepted.
+    if data.screenshot_url and screenshot_path_from_url(data.screenshot_url, business_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot attach screenshot belonging to another business",
+        )
+
     snapshot = MetricsSnapshot(
         id=uuid.uuid4(),
         created_at=datetime.now(UTC),
@@ -128,6 +140,9 @@ async def create_metrics_snapshot(
         inquiries=data.inquiries,
         orders=data.orders,
         revenue_pkr=data.revenue_pkr,
+        source=data.source,
+        screenshot_url=data.screenshot_url,
+        extracted_data=data.extracted_data,
     )
     db.add(snapshot)
     await db.flush()
@@ -150,6 +165,8 @@ async def create_metrics_snapshot(
             "views": snapshot.views,
             "revenue_pkr": snapshot.revenue_pkr,
             "orders": snapshot.orders,
+            "source": snapshot.source,
+            "screenshot_url": snapshot.screenshot_url,
         },
         meta={
             "business_id": str(business.id),

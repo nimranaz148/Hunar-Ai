@@ -1,5 +1,7 @@
 "use client";
 
+import { AiPostEditor } from "@/components/content/AiPostEditor";
+import { TemplateDraftNotice } from "@/components/agents/TemplateDraftNotice";
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -169,7 +171,7 @@ export default function TodayPostPage() {
                 Daily Posting Workflow
               </span>
               <span className="text-xs text-[var(--color-fg-muted)]">
-                F-013 Today View
+                Today View
               </span>
             </div>
             <h1 className="text-2xl font-bold text-[var(--color-fg)] mt-1 tracking-tight flex items-center gap-2">
@@ -254,6 +256,21 @@ export default function TodayPostPage() {
 
         {item && (
           <div className="space-y-6">
+            <TemplateDraftNotice
+              generatedBy={item.generated_by}
+              onRegenerate={
+                item.status === "posted" || !business?.id
+                  ? undefined
+                  : async () => {
+                      await ContentService.regenerateItemApiV1BusinessesBusinessIdContentItemsItemIdRegeneratePost({
+                        businessId: business.id,
+                        itemId: item.id,
+                      });
+                      await loadTodayItem(true);
+                    }
+              }
+            />
+            {business?.id && <AiPostEditor businessId={business.id} item={item} onSaved={setItem} />}
             {/* Posted Banner if already published */}
             {item.status === "posted" && (
               <div className="p-4 bg-[var(--color-success-subtle)] border border-[var(--color-success-border)] rounded-[var(--radius-lg)] flex items-center justify-between gap-4">

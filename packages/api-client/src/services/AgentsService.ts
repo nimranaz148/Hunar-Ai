@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { AgentProgressEvent } from '../models/AgentProgressEvent';
+import type { AgentUsageResponse } from '../models/AgentUsageResponse';
 import type { CancelRunResponse } from '../models/CancelRunResponse';
 import type { GuideRequest } from '../models/GuideRequest';
 import type { GuideResponse } from '../models/GuideResponse';
@@ -140,6 +141,18 @@ export class AgentsService {
             errors: {
                 422: `Validation Error`,
             },
+        });
+    }
+    /**
+     * AI runs left today for the current user
+     * Remaining daily agent runs, so the UI can show the budget before she hits it.
+     * @returns AgentUsageResponse Successful Response
+     * @throws ApiError
+     */
+    public static agentUsageApiV1AgentsUsageGet(): CancelablePromise<AgentUsageResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/agents/usage',
         });
     }
 }

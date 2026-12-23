@@ -7,7 +7,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AdminService } from "@/lib/api";
-import type { UsageStatsResponse, HourlyRunStat } from "@/lib/api";
+import type { UsageStatsResponse, HourlyRunStat, AgoraUsageResponse } from "@/lib/api";
 import {
   BarChart3,
   Users,
@@ -65,6 +65,7 @@ function CustomHourlyTooltip({ active, payload }: HourlyTooltipProps) {
 
 export default function UsageStatsPage() {
   const [data, setData] = useState<UsageStatsResponse | null>(null);
+  const [agoraUsage, setAgoraUsage] = useState<AgoraUsageResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +96,14 @@ export default function UsageStatsPage() {
           setIsRefreshing(false);
         }
       });
+
+    AdminService.getAdminAgoraUsageApiV1AdminAgoraUsageGet()
+      .then((usage) => {
+        if (!ignore) {
+          setAgoraUsage(usage);
+        }
+      })
+      .catch(() => {});
 
     return () => {
       ignore = true;
@@ -137,7 +146,7 @@ export default function UsageStatsPage() {
               </h2>
             </div>
             <p className="text-xs text-[var(--color-fg-muted)] mt-1">
-              Real-time active users, 24-hour agent activity, latency breakdowns, and user activity leaderboard (PRD F-037 / D-004).
+              Real-time active users, 24-hour agent activity, latency breakdowns, and user activity leaderboard.
             </p>
           </div>
 
@@ -312,6 +321,54 @@ export default function UsageStatsPage() {
                 </div>
               </div>
             </div>
+
+            {/* Task 92: Agora RTC Minutes Usage Card & Budget Guard */}
+            {agoraUsage && (
+              <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="p-2 rounded-[var(--radius-md)] bg-purple-50 text-purple-700">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[var(--color-fg)]">
+                        Agora RTC Calling Minutes ({agoraUsage.month})
+                      </h4>
+                      <p className="text-2xs text-[var(--color-fg-muted)]">
+                        {agoraUsage.disclaimer}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-lg font-bold text-[var(--color-fg)]">
+                      {agoraUsage.total_minutes_used} / {(agoraUsage.free_allowance_minutes ?? 10000).toLocaleString()} mins
+                    </span>
+                    <span className="text-xs text-[var(--color-fg-muted)] ml-2">
+                      ({agoraUsage.percentage_used}% used)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="mt-3 w-full bg-[var(--color-neutral-subtle)] rounded-full h-2.5 overflow-hidden">
+                  <div
+                    className={`h-2.5 rounded-full transition-all ${
+                      agoraUsage.is_warning ? "bg-amber-500" : "bg-[var(--color-primary)]"
+                    }`}
+                    style={{ width: `${Math.min(100, agoraUsage.percentage_used)}%` }}
+                  />
+                </div>
+
+                {agoraUsage.is_warning && (
+                  <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-[var(--radius-md)] flex items-center gap-2 text-xs text-amber-800">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>
+                      <strong>Warning:</strong> RTC calling minutes have reached {agoraUsage.percentage_used}% of the free monthly allowance (warning threshold: {agoraUsage.warning_threshold_percent}%). Please verify billing in the Agora Console to prevent service interruption.
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* 24-Hour Execution Trend Bar Chart */}
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-sm)]">

@@ -69,3 +69,7 @@ nul
 
 # Playwright MCP scratch output
 .playwright-mcp/
+
+# Runtime uploads (user screenshots and product photos), never source.
+apps/api/uploads/
+apps/api/apps/

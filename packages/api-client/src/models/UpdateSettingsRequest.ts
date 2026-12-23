@@ -10,5 +10,10 @@ export type UpdateSettingsRequest = {
     agent_per_user_daily_limit?: (number | null);
     agent_kill_switch?: (boolean | null);
     rate_limit_per_minute?: (number | null);
+    payment_account_title?: (string | null);
+    payment_jazzcash_number?: (string | null);
+    payment_easypaisa_number?: (string | null);
+    payment_bank_name?: (string | null);
+    payment_bank_iban?: (string | null);
 };
 

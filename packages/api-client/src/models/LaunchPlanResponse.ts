@@ -13,6 +13,10 @@ export type LaunchPlanResponse = {
     summary?: string;
     revision_notes?: (string | null);
     approved_at?: (string | null);
+    /**
+     * Who wrote it: the LLM or a rule-based fallback (template).
+     */
+    generated_by?: ('ai' | 'template' | null);
     tasks?: Array<PlanTaskResponse>;
     created_at?: string;
     updated_at?: (string | null);

@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = Field(default="gemini-3.1-flash-lite", description="Gemini model name")
     TAVILY_API_KEY: str = Field(default="", description="Tavily search API key")
 
+    # Agora RTC Video/Audio (Hunar v3 Phase 4)
+    AGORA_APP_ID: str = Field(default="", description="Agora App ID for live mentoring rooms")
+    AGORA_APP_CERTIFICATE: str = Field(
+        default="", description="Agora App Certificate for token generation (server-only secret)"
+    )
+
+    # Uploaded files (product photos, metrics screenshots). Empty means apps/api/uploads.
+    UPLOAD_DIR: str = Field(default="", description="Directory for uploaded files")
+
     # Super Admin (seed)
     SUPER_ADMIN_EMAIL: str = Field(default="", description="Initial super admin email")
     SUPER_ADMIN_PASSWORD: str = Field(default="", description="Initial super admin password")

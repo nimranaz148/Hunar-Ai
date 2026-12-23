@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.agents.config import agent_config
 from app.agents.llm import get_model
+from app.agents.source import mark_template
 
 logger = logging.getLogger(__name__)
 
@@ -239,6 +240,7 @@ async def run_planner_agent(
     # Deterministic fallback check for test keys or missing API key
     is_mock_key = agent_config.api_key in ("missing-key-for-test", "test-key-not-for-live")
     if not agent_config.api_key or is_mock_key:
+        mark_template()
         return _rule_based_fallback_plan(
             business_name=business_name,
             niche=niche,
@@ -256,7 +258,26 @@ async def run_planner_agent(
     )
 
     try:
-        from agents import Agent, Runner
+        from typing import Any
+
+        from agents import Agent, Runner, function_tool
+
+        from app.agents.tools import search_market
+
+        calls_made = 0
+
+        @function_tool
+        async def planner_web_search(query: str, city: str = "Karachi") -> dict[str, Any]:
+            """Search the web for market benchmarks or local supplier options. Max 2 searches per plan run."""
+            nonlocal calls_made
+            if calls_made >= 2:
+                return {
+                    "success": False,
+                    "error": "Search limit reached (2 queries max per plan run).",
+                    "results": [],
+                }
+            calls_made += 1
+            return await search_market(query, city)
 
         prompt = (
             f"Business: '{business_name}' ({niche}) in {area or ''}, {city}.\n"
@@ -266,7 +287,8 @@ async def run_planner_agent(
             f"Products: {products_summary or 'Core items'}.\n\n"
             "Generate a 30-day launch plan with 5-8 actionable tasks per week across 4 weeks (total 20-28 tasks). "
             "Week 1: Setup & foundation. Week 2: First sales & outreach. Weeks 3-4: Growth & operations. "
-            "Tasks MUST be specific and culturally grounded in Pakistani home entrepreneurship."
+            "Tasks MUST be specific and culturally grounded in Pakistani home entrepreneurship. "
+            "You may use planner_web_search (up to 2 times) to ground supplier or pricing references."
         )
 
         agent = Agent(
@@ -276,6 +298,7 @@ async def run_planner_agent(
                 "You are Hunar's Launch Planner Agent. Generate a concrete 30-day plan. "
                 "Tasks must be specific ('Create WhatsApp Catalog with prices' not 'Setup channels')."
             ),
+            tools=[planner_web_search],
             output_type=PlannerAgentOutput,
         )
 
@@ -285,9 +308,11 @@ async def run_planner_agent(
             and len(result.final_output.tasks) >= 12
         ):
             return result.final_output
+        mark_template()
         return fallback
     except Exception as exc:
         logger.warning(
             "Launch Planner LLM call failed, returning deterministic curriculum: %s", exc
         )
+        mark_template()
         return fallback

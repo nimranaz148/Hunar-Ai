@@ -153,7 +153,7 @@ export default function StalledBusinessesPage() {
               <span>Back to Cohort Dashboard</span>
             </Link>
             <h2 className="text-xl font-bold text-[var(--color-fg)]">
-              Stalled Businesses Directory (F-029)
+              Stalled Businesses Directory
             </h2>
             <p className="text-xs text-[var(--color-fg-muted)] mt-1">
               Early warning monitoring detecting inactive entrepreneurs who need coaching intervention or task assistance.

@@ -19,12 +19,14 @@ import {
   ChevronRight,
   ShieldCheck,
   FileText,
+  Video,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { SessionNotesModal } from "@/components/mentor/SessionNotesModal";
+import { MeetingLinkModal } from "@/components/mentor/MeetingLinkModal";
 import { formatPKR, formatDate, formatDateTime } from "@/lib/format";
 import {
   MentorsService,
@@ -43,6 +45,10 @@ export default function MentorDashboardPage() {
 
   // Decline confirmation modal state
   const [decliningSession, setDecliningSession] = useState<MentorDashboardSessionItem | null>(null);
+
+  // Meeting link modal state (Task 88)
+  const [meetingLinkBooking, setMeetingLinkBooking] =
+    useState<MentorDashboardSessionItem | null>(null);
 
   // Session notes modal state (F-027)
   const [selectedNotesBooking, setSelectedNotesBooking] = useState<{
@@ -251,6 +257,44 @@ export default function MentorDashboardPage() {
         ) : (
           dashboard && (
             <>
+              {/* 15-Minute Session Urgency Banner (Task 93) */}
+              {(() => {
+                const urgentSession = dashboard.upcoming_sessions.find((s) => {
+                  if (s.status !== "accepted" && s.status !== "scheduled") return false;
+                  if (!s.scheduled_at) return false;
+                  const schedTime = new Date(s.scheduled_at).getTime();
+                  const now = Date.now();
+                  return schedTime - now <= 15 * 60 * 1000 && now - schedTime <= 60 * 60 * 1000;
+                });
+                if (!urgentSession) return null;
+
+                return (
+                  <div className="bg-purple-600 text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg animate-in fade-in duration-200">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2.5 bg-white/20 rounded-full shrink-0">
+                        <Video className="w-5 h-5 text-white animate-pulse" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-sm">
+                          Live Mentoring Session Imminent / Starting Now
+                        </h3>
+                        <p className="text-xs text-purple-100 mt-0.5">
+                          Session with <strong>{urgentSession.entrepreneur_name}</strong> ({urgentSession.service_title}) is ready to join.
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      href={`/sessions/${urgentSession.id}`}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white text-purple-700 font-bold text-xs rounded-lg hover:bg-purple-50 transition-colors shadow shrink-0"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                      <span>Join Live Audio Room</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                );
+              })()}
+
               {/* 4 Core KPI Summary Cards (PRD §7 D-002, §8, §29.2) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* 1. Pending Requests */}
@@ -329,7 +373,7 @@ export default function MentorDashboardPage() {
                       {formatPKR(dashboard.total_earnings_pkr)}
                     </div>
                     <div className="flex items-center justify-between mt-1">
-                      <span className="text-xs text-muted-foreground">Released escrow payouts</span>
+                      <span className="text-xs text-muted-foreground">Released payouts</span>
                       <span className="text-xs font-medium text-emerald-600 group-hover:underline flex items-center gap-0.5">
                         Breakdown <ChevronRight className="w-3 h-3" />
                       </span>
@@ -379,7 +423,7 @@ export default function MentorDashboardPage() {
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground hidden sm:inline">
-                    Accepting locks session; declining releases held escrow
+                    Accepting locks session; declining refunds the payment hold
                   </span>
                 </div>
 
@@ -446,7 +490,7 @@ export default function MentorDashboardPage() {
                             <span>•</span>
                             <span className="flex items-center gap-1 text-emerald-700 font-medium">
                               <ShieldCheck className="w-3.5 h-3.5" />
-                              Escrow Held
+                              Payment Held
                             </span>
                           </div>
 
@@ -562,7 +606,22 @@ export default function MentorDashboardPage() {
                             </Link>
                           </div>
 
-                          <div className="pt-2 border-t border-border/60">
+                          <div className="pt-2 border-t border-border/60 flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/sessions/${item.id}`}
+                              className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors shadow-2xs cursor-pointer"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              <span>Join Call</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setMeetingLinkBooking(item)}
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
+                            >
+                              <Video className="w-3.5 h-3.5 text-blue-600" />
+                              <span>Meeting Link</span>
+                            </button>
                             <button
                               type="button"
                               data-testid={`record-session-notes-btn-${item.id}`}
@@ -575,10 +634,10 @@ export default function MentorDashboardPage() {
                                   scheduled_at: item.scheduled_at,
                                 })
                               }
-                              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-2xs cursor-pointer"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-2xs cursor-pointer"
                             >
                               <FileText className="w-3.5 h-3.5" />
-                              Record Session Notes (F-027)
+                              Record Session Notes
                             </button>
                           </div>
                         </div>
@@ -693,7 +752,7 @@ export default function MentorDashboardPage() {
                   Service: <strong className="text-foreground">{decliningSession.service_title}</strong>
                 </div>
                 <div className="pt-1 text-emerald-700 font-medium">
-                  Escrow Guarantee: The held amount of {formatPKR(decliningSession.amount_pkr)} will be automatically refunded to the mentee.
+                  Payment hold: The held amount of {formatPKR(decliningSession.amount_pkr)} will be automatically refunded to the mentee.
                 </div>
               </div>
 
@@ -726,13 +785,25 @@ export default function MentorDashboardPage() {
           </div>
         )}
 
+        {/* Meeting Link & Fallback Modal (Task 88) */}
+        <MeetingLinkModal
+          isOpen={!!meetingLinkBooking}
+          booking={meetingLinkBooking}
+          onClose={() => setMeetingLinkBooking(null)}
+          onSuccess={() => {
+            setActionSuccess("Meeting link & fallback contact saved successfully!");
+            refreshDashboard();
+            setMeetingLinkBooking(null);
+          }}
+        />
+
         {/* Session Notes Modal (Task 43 / F-027) */}
         <SessionNotesModal
           isOpen={!!selectedNotesBooking}
           booking={selectedNotesBooking}
           onClose={() => setSelectedNotesBooking(null)}
           onSuccess={() => {
-            setActionSuccess("Session notes saved successfully! Session marked completed and simulated escrow payout released.");
+            setActionSuccess("Session notes saved successfully! Session marked completed and demo payout released.");
             refreshDashboard();
             setSelectedNotesBooking(null);
           }}

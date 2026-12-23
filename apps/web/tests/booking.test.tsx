@@ -70,7 +70,7 @@ describe("BookServicePage (Task 35 / F-019)", () => {
     expect(screen.getAllByText(/Rs 3,500/i).length).toBeGreaterThan(0);
 
     // Escrow guarantee text
-    expect(screen.getByText(/Hunar Escrow Guarantee/i)).toBeInTheDocument();
+    expect(screen.getByText("Payment hold (demo)")).toBeInTheDocument();
   });
 
   it("validates that guidance notes are required before submitting", async () => {

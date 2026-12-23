@@ -13,6 +13,7 @@ import type { MentorProfileUpdateRequest } from '../models/MentorProfileUpdateRe
 import type { MentorServiceCreateRequest } from '../models/MentorServiceCreateRequest';
 import type { MentorServiceResponse } from '../models/MentorServiceResponse';
 import type { MentorServiceUpdateRequest } from '../models/MentorServiceUpdateRequest';
+import type { MentorStatsResponse } from '../models/MentorStatsResponse';
 import type { PaginatedResponse_MentorSummaryResponse_ } from '../models/PaginatedResponse_MentorSummaryResponse_';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
@@ -25,9 +26,14 @@ export class MentorsService {
      * @throws ApiError
      */
     public static browseMentorsApiV1MentorsGet({
+        hideDemo = false,
         page = 1,
         pageSize = 20,
     }: {
+        /**
+         * Hide demo-seeded mentors
+         */
+        hideDemo?: boolean,
         /**
          * Page number
          */
@@ -41,6 +47,7 @@ export class MentorsService {
             method: 'GET',
             url: '/api/v1/mentors',
             query: {
+                'hide_demo': hideDemo,
                 'page': page,
                 'page_size': pageSize,
             },
@@ -261,6 +268,50 @@ export class MentorsService {
             url: '/api/v1/mentors/me/earnings',
             query: {
                 'period': period,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Get public mentor profile by ID with verification badges (v3 Phase 3)
+     * Retrieve active mentor profile with verified checks and structured experience.
+     * @returns MentorProfileResponse Successful Response
+     * @throws ApiError
+     */
+    public static getPublicMentorProfileApiV1MentorsMentorIdGet({
+        mentorId,
+    }: {
+        mentorId: string,
+    }): CancelablePromise<MentorProfileResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/mentors/{mentor_id}',
+            path: {
+                'mentor_id': mentorId,
+            },
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * Get mentor track record and tier stats (v3 Phase 6 Task 100, 101)
+     * Retrieve server-computed verified history, sessions, repeat rate, rating, and tier for a mentor.
+     * @returns MentorStatsResponse Successful Response
+     * @throws ApiError
+     */
+    public static getMentorStatsApiV1MentorsMentorIdStatsGet({
+        mentorId,
+    }: {
+        mentorId: string,
+    }): CancelablePromise<MentorStatsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/mentors/{mentor_id}/stats',
+            path: {
+                'mentor_id': mentorId,
             },
             errors: {
                 422: `Validation Error`,
