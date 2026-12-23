@@ -68,3 +68,7 @@ Thumbs.db
 # Development
 tests/
 *.test.py
+
+# Runtime uploads (user data)
+uploads/
+apps/

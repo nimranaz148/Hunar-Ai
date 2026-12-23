@@ -174,9 +174,15 @@ lane_api_db() {
   step "api-db: migrations apply, match models, round-trip" api_db_migrations
 }
 
+# The repo is a pnpm workspace (pnpm-lock.yaml, no package-lock.json): npm ci cannot install it.
+web_install() {
+  have pnpm || corepack enable > /dev/null 2>&1 || true
+  pnpm install --frozen-lockfile
+}
+
 lane_web() {
   have npm || { echo "⚠ web: npm not installed — SKIPPED."; SKIPPED+=("web"); return 0; }
-  [ -d node_modules ] || [ -d apps/web/node_modules ] || step "web: install" npm ci || return
+  [ -d node_modules ] || [ -d apps/web/node_modules ] || step "web: install" web_install || return
   cd apps/web || return 1
   has_script() { node -e 'process.exit(require("./package.json").scripts?.[process.argv[1]] ? 0 : 1)' "$1"; }
   has_script lint && step "web: lint" npm run --silent lint

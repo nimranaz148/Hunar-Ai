@@ -32,24 +32,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
-      - run: npm ci
+      # The repo is a pnpm workspace (pnpm-lock.yaml); corepack provides the pinned pnpm.
+      - name: Install dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
 
-      # CI-only placeholder values, never real secrets. Write the env files the stack needs
-      # (a real signing key for JWTs, DB credentials for the throwaway container).
-      - name: Prepare environment
-        run: cp .env.example .env
-
+      # Postgres, the API (migrated and seeded with the demo accounts the specs use) and the
+      # web app. CI-only placeholder secrets live in that compose file, never real ones.
       - name: Build and start the stack
         working-directory: infra
-        run: docker compose -f docker-compose.yml up -d --build
+        run: docker compose -f docker-compose.e2e.yml up -d --build
 
       - name: Wait for the stack to become healthy
         run: |
           set -euo pipefail
           for url in http://localhost:3000 http://localhost:8000/api/v1/health; do
             ok=0
-            for _ in $(seq 1 30); do
+            # The API migrates and seeds before it answers: allow up to 3 minutes.
+            for _ in $(seq 1 90); do
               if curl -sf "$url" > /dev/null; then ok=1; break; fi
               sleep 2
             done
@@ -60,7 +61,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: apps/web
@@ -75,12 +76,12 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           CI: "true"
-        run: npm run test:e2e
+        run: pnpm run test:e2e
 
       - name: Show container logs on failure
         if: failure()
         working-directory: infra
-        run: docker compose logs
+        run: docker compose -f docker-compose.e2e.yml logs
 
       - name: Upload Playwright report on failure
         if: failure()

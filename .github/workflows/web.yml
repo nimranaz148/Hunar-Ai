@@ -28,7 +28,12 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+      # The pnpm version pinned in apps/web/package.json (packageManager).
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
       - name: Verify
         env:
           # next.config.ts refuses to build without it; the value is only baked into the CI build.

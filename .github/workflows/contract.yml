@@ -36,10 +36,11 @@ jobs:
         run: uv python install 3.12
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+      # The pnpm version pinned in apps/web/package.json (packageManager), not a guess.
       - name: Install pnpm
-        uses: pnpm/action-setup@v3
+        uses: pnpm/action-setup@v4
         with:
-          version: 9
+          package_json_file: apps/web/package.json
       - name: Verify
         run: bash scripts/verify.sh --lane contract
