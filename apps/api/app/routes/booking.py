@@ -17,6 +17,7 @@ from app.schemas.booking import (
     BookingReviewRequest,
     BookingUpdateRequest,
     MeetingLinkUpdateRequest,
+    PaymentAccountsResponse,
     PresenceActionRequest,
     ReceiptUploadRequest,
     ReminderProcessResponse,
@@ -34,6 +35,7 @@ from app.services.booking import (
     generate_and_save_session_summary,
     generate_room_token,
     get_booking_by_id,
+    get_payment_accounts,
     get_room_status,
     list_bookings,
     process_session_reminders,
@@ -110,6 +112,18 @@ async def list_user_bookings(
         page=page,
         page_size=page_size,
     )
+
+
+@bookings_router.get(
+    "/payment-accounts",
+    response_model=PaymentAccountsResponse,
+    summary="Manual payment accounts (where to send a payment)",
+)
+async def read_payment_accounts(
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_role("entrepreneur", "super_admin")),
+) -> PaymentAccountsResponse:
+    return await get_payment_accounts(db)
 
 
 @bookings_router.get(

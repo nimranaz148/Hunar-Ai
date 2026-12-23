@@ -26,7 +26,9 @@ function BookingFormContent() {
   const searchParams = useSearchParams();
   const serviceId = searchParams.get("service_id");
 
-  const [service, setService] = useState<MentorServiceDetailResponse | null>(null);
+  const [service, setService] = useState<MentorServiceDetailResponse | null>(
+    null,
+  );
   const [loading, setLoading] = useState<boolean>(Boolean(serviceId));
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -34,6 +36,20 @@ function BookingFormContent() {
   const [notes, setNotes] = useState<string>("");
   const [scheduledAt, setScheduledAt] = useState<string>("");
   const [paymentMode, setPaymentMode] = useState<"demo" | "manual">("demo");
+  // Manual payment is offered only once the Super Admin has entered real account details.
+  const [manualAvailable, setManualAvailable] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    BookingsService.readPaymentAccountsApiV1BookingsPaymentAccountsGet()
+      .then((accounts) => {
+        if (!ignore) setManualAvailable(accounts.configured);
+      })
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, []);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState<{
@@ -83,7 +99,9 @@ function BookingFormContent() {
     if (!service) return;
 
     if (!notes.trim()) {
-      setSubmitError("Please write what guidance or challenges you'd like to discuss.");
+      setSubmitError(
+        "Please write what guidance or challenges you'd like to discuss.",
+      );
       return;
     }
 
@@ -91,14 +109,17 @@ function BookingFormContent() {
       setSubmitting(true);
       setSubmitError(null);
 
-      const createdBooking = await BookingsService.bookMentorServiceApiV1BookingsPost({
-        requestBody: {
-          service_id: service.id,
-          notes: notes.trim(),
-          scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
-          payment_mode: paymentMode,
-        },
-      });
+      const createdBooking =
+        await BookingsService.bookMentorServiceApiV1BookingsPost({
+          requestBody: {
+            service_id: service.id,
+            notes: notes.trim(),
+            scheduled_at: scheduledAt
+              ? new Date(scheduledAt).toISOString()
+              : null,
+            payment_mode: paymentMode,
+          },
+        });
 
       setBookingSuccess({
         id: createdBooking.id,
@@ -113,7 +134,9 @@ function BookingFormContent() {
       } else if (err instanceof Error) {
         setSubmitError(err.message);
       } else {
-        setSubmitError("Failed to book service. Please check your connection and try again.");
+        setSubmitError(
+          "Failed to book service. Please check your connection and try again.",
+        );
       }
     } finally {
       setSubmitting(false);
@@ -124,7 +147,9 @@ function BookingFormContent() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-[var(--color-accent)]" />
-        <p className="text-sm text-[var(--color-fg-subtle)]">Loading service details...</p>
+        <p className="text-sm text-[var(--color-fg-subtle)]">
+          Loading service details...
+        </p>
       </div>
     );
   }
@@ -137,7 +162,8 @@ function BookingFormContent() {
           {fetchError || "Service Not Found"}
         </h2>
         <p className="text-sm text-[var(--color-fg-subtle)] mt-2 mb-6">
-          Please select an active mentor service from the marketplace to proceed with booking.
+          Please select an active mentor service from the marketplace to proceed
+          with booking.
         </p>
         <Link
           href="/mentors"
@@ -163,22 +189,29 @@ function BookingFormContent() {
             Booking Request Submitted! 🎉
           </h2>
           <p className="text-sm text-[var(--color-fg-subtle)] max-w-md mx-auto">
-            Aapki booking request kamyabi se bhej di gai hai. The mentor will review your focus areas and confirm session timing.
+            Aapki booking request kamyabi se bhej di gai hai. The mentor will
+            review your focus areas and confirm session timing.
           </p>
         </div>
 
         <div className="my-6 p-5 rounded-[var(--radius-lg)] bg-[var(--color-surface-subtle)] border border-[var(--color-border)] space-y-3">
           <div className="flex justify-between items-center text-xs text-[var(--color-fg-subtle)]">
             <span>Booking ID</span>
-            <span className="font-mono text-[var(--color-fg)] font-semibold">{bookingSuccess.id.slice(0, 8)}...</span>
+            <span className="font-mono text-[var(--color-fg)] font-semibold">
+              {bookingSuccess.id.slice(0, 8)}...
+            </span>
           </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-[var(--color-fg-subtle)]">Mentor</span>
-            <span className="font-semibold text-[var(--color-fg)]">{bookingSuccess.mentorName}</span>
+            <span className="font-semibold text-[var(--color-fg)]">
+              {bookingSuccess.mentorName}
+            </span>
           </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-[var(--color-fg-subtle)]">Service</span>
-            <span className="font-semibold text-[var(--color-fg)]">{bookingSuccess.serviceTitle}</span>
+            <span className="font-semibold text-[var(--color-fg)]">
+              {bookingSuccess.serviceTitle}
+            </span>
           </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-[var(--color-fg-subtle)]">Demo payment</span>
@@ -204,7 +237,8 @@ function BookingFormContent() {
             <br />
             2. They have 48 hours to accept and coordinate the live session.
             <br />
-            3. Your Rs {bookingSuccess.amountPkr.toLocaleString()} is shown as a payment hold until the session is completed.
+            3. Your Rs {bookingSuccess.amountPkr.toLocaleString()} is shown as a
+            payment hold until the session is completed.
           </p>
         </div>
 
@@ -332,7 +366,8 @@ function BookingFormContent() {
                 htmlFor="booking-notes"
                 className="block text-xs font-semibold text-[var(--color-fg)] uppercase tracking-wider"
               >
-                What would you like guidance on? (Aap kis cheez par mashwara chahte hain?) *
+                What would you like guidance on? (Aap kis cheez par mashwara
+                chahte hain?) *
               </label>
               <textarea
                 id="booking-notes"
@@ -345,7 +380,9 @@ function BookingFormContent() {
                 className="w-full px-3.5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-sm text-[var(--color-fg)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-accent)] resize-y"
               />
               <div className="flex justify-between text-2xs text-[var(--color-fg-subtle)]">
-                <span>Provide context so your mentor can prepare effectively.</span>
+                <span>
+                  Provide context so your mentor can prepare effectively.
+                </span>
                 <span>{notes.length}/1000</span>
               </div>
             </div>
@@ -367,7 +404,8 @@ function BookingFormContent() {
                 />
               </div>
               <span className="block text-2xs text-[var(--color-fg-subtle)]">
-                Exact timing can also be adjusted after the mentor accepts your booking request.
+                Exact timing can also be adjusted after the mentor accepts your
+                booking request.
               </span>
             </div>
 
@@ -393,15 +431,22 @@ function BookingFormContent() {
                     className="mt-1"
                   />
                   <div>
-                    <span className="font-bold text-sm text-[var(--color-fg)] block">Demo Payment Hold</span>
+                    <span className="font-bold text-sm text-[var(--color-fg)] block">
+                      Demo Payment Hold
+                    </span>
                     <span className="text-2xs text-[var(--color-fg-muted)] block mt-0.5">
-                      Auto-confirmed simulated hold for contest testing. No real money required.
+                      Auto-confirmed simulated hold for contest testing. No real
+                      money required.
                     </span>
                   </div>
                 </label>
 
                 <label
-                  className={`p-3.5 rounded-[var(--radius-lg)] border cursor-pointer transition-colors flex items-start gap-3 ${
+                  className={`p-3.5 rounded-[var(--radius-lg)] border transition-colors flex items-start gap-3 ${
+                    !manualAvailable
+                      ? "opacity-60 cursor-not-allowed "
+                      : "cursor-pointer "
+                  }${
                     paymentMode === "manual"
                       ? "border-[var(--color-violet)] bg-[var(--color-violet)]/5"
                       : "border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)]"
@@ -412,13 +457,18 @@ function BookingFormContent() {
                     name="payment_mode"
                     value="manual"
                     checked={paymentMode === "manual"}
+                    disabled={!manualAvailable}
                     onChange={() => setPaymentMode("manual")}
                     className="mt-1"
                   />
                   <div>
-                    <span className="font-bold text-sm text-[var(--color-fg)] block">Manual Pilot Payment</span>
+                    <span className="font-bold text-sm text-[var(--color-fg)] block">
+                      Manual Pilot Payment
+                    </span>
                     <span className="text-2xs text-[var(--color-fg-muted)] block mt-0.5">
-                      Direct JazzCash / Easypaisa / Bank receipt upload. Admin verifies before session.
+                      {manualAvailable
+                        ? "Direct JazzCash / Easypaisa / Bank receipt upload. Admin verifies before session."
+                        : "Not available yet: Hunar's payment accounts have not been set up."}
                     </span>
                   </div>
                 </label>
@@ -426,9 +476,15 @@ function BookingFormContent() {
 
               {/* Written Refund Rule Guarantee */}
               <div className="p-3 bg-[var(--color-canvas)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-xs text-[var(--color-fg-muted)] space-y-1 mt-2">
-                <span className="font-bold text-[var(--color-fg)] block">🛡️ Payment Hold & Refund Protection Policy</span>
+                <span className="font-bold text-[var(--color-fg)] block">
+                  🛡️ Payment Hold & Refund Protection Policy
+                </span>
                 <p>
-                  Your payment of <strong>PKR {service.price_pkr.toLocaleString()}</strong> is held securely. Full 100% refund applies if the mentor declines or does not attend the session. No refunds after the session has been delivered.
+                  Your payment of{" "}
+                  <strong>PKR {service.price_pkr.toLocaleString()}</strong> is
+                  held securely. Full 100% refund applies if the mentor declines
+                  or does not attend the session. No refunds after the session
+                  has been delivered.
                 </p>
               </div>
             </div>
@@ -445,7 +501,10 @@ function BookingFormContent() {
                     <span>Processing Booking Request...</span>
                   </>
                 ) : (
-                  <span>Send Booking Request (Rs {service.price_pkr.toLocaleString()})</span>
+                  <span>
+                    Send Booking Request (Rs{" "}
+                    {service.price_pkr.toLocaleString()})
+                  </span>
                 )}
               </button>
             </div>
@@ -461,14 +520,18 @@ function BookingFormContent() {
 
             <div className="space-y-3 text-sm">
               <div className="flex justify-between items-center">
-                <span className="text-[var(--color-fg)]">Mentor Session Fee</span>
+                <span className="text-[var(--color-fg)]">
+                  Mentor Session Fee
+                </span>
                 <span className="font-medium text-[var(--color-fg)]">
                   Rs {service.price_pkr.toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between items-center text-xs text-[var(--color-fg-subtle)]">
                 <span>Payment hold</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">Free (Simulated)</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                  Free (Simulated)
+                </span>
               </div>
               <hr className="border-[var(--color-border)]" />
               <div className="flex justify-between items-center text-base font-bold">
@@ -486,13 +549,17 @@ function BookingFormContent() {
                 <span>Payment hold (demo)</span>
               </div>
               <p className="text-xs text-[var(--color-fg-subtle)] leading-relaxed">
-                This is a demo payment. The amount is held and only released to the mentor once the session has taken place. Full refund if declined.
+                This is a demo payment. The amount is held and only released to
+                the mentor once the session has taken place. Full refund if
+                declined.
               </p>
             </div>
           </div>
 
           <div className="p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface-subtle)] border border-[var(--color-border)] text-xs text-[var(--color-fg-subtle)] space-y-2">
-            <span className="font-semibold text-[var(--color-fg)] block">Languages Spoken</span>
+            <span className="font-semibold text-[var(--color-fg)] block">
+              Languages Spoken
+            </span>
             <div className="flex flex-wrap gap-1.5">
               {(service.mentor_languages || ["ur", "en"]).map((l) => (
                 <span

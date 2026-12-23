@@ -137,6 +137,12 @@ class SettingsResponse(BaseModel):
     agent_per_user_daily_limit: int = 5
     agent_kill_switch: bool = False
     rate_limit_per_minute: int = 100
+    # Manual payment accounts shown to entrepreneurs (v3 P3). Empty means not set up.
+    payment_account_title: str = ""
+    payment_jazzcash_number: str = ""
+    payment_easypaisa_number: str = ""
+    payment_bank_name: str = ""
+    payment_bank_iban: str = ""
 
 
 class UpdateSettingsRequest(BaseModel):
@@ -146,6 +152,13 @@ class UpdateSettingsRequest(BaseModel):
     agent_per_user_daily_limit: int | None = Field(default=None, ge=1, le=100)
     agent_kill_switch: bool | None = None
     rate_limit_per_minute: int | None = Field(default=None, ge=10, le=10000)
+    payment_account_title: str | None = Field(default=None, max_length=120)
+    # Pakistani mobile wallet number, e.g. 0300-1234567 (dash optional). "" clears it.
+    payment_jazzcash_number: str | None = Field(default=None, pattern=r"^(|03\d{2}-?\d{7})$")
+    payment_easypaisa_number: str | None = Field(default=None, pattern=r"^(|03\d{2}-?\d{7})$")
+    payment_bank_name: str | None = Field(default=None, max_length=120)
+    # Pakistani IBAN: PK, 2 check digits, 4-letter bank code, 16 digits. "" clears it.
+    payment_bank_iban: str | None = Field(default=None, pattern=r"^(|PK\d{2}[A-Z]{4}\d{16})$")
 
 
 class KillSwitchResponse(BaseModel):

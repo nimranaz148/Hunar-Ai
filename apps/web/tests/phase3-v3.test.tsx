@@ -11,6 +11,21 @@ describe("Phase V3 Frontend Components (Tasks 86-88)", () => {
   });
 
   describe("ReceiptUploadModal (Task 87)", () => {
+    const configuredAccounts = {
+      configured: true,
+      account_title: "Hunar Tech (Pvt) Ltd",
+      jazzcash_number: "0300-1234567",
+      easypaisa_number: "",
+      bank_name: "Meezan Bank",
+      bank_iban: "PK36MEZN0001234567890123",
+    };
+
+    beforeEach(() => {
+      vi.spyOn(BookingsService, "readPaymentAccountsApiV1BookingsPaymentAccountsGet").mockResolvedValue(
+        configuredAccounts as never
+      );
+    });
+
     const mockBooking = {
       id: "booking-101",
       mentor_name: "Fatima Mentor",
@@ -18,7 +33,7 @@ describe("Phase V3 Frontend Components (Tasks 86-88)", () => {
       amount_pkr: 5000,
     };
 
-    it("renders payment account details and the payment-hold guarantee", () => {
+    it("renders payment account details and the payment-hold guarantee", async () => {
       render(
         <ReceiptUploadModal
           isOpen={true}
@@ -29,10 +44,25 @@ describe("Phase V3 Frontend Components (Tasks 86-88)", () => {
       );
 
       expect(screen.getByText("Upload Payment Proof")).toBeInTheDocument();
-      expect(screen.getByText("0300-1234567")).toBeInTheDocument();
-      expect(screen.getByText("PK00MEZN00012345678901")).toBeInTheDocument();
+      // Accounts come from System Settings, never hard-coded placeholders.
+      expect(await screen.findByText("JazzCash: 0300-1234567")).toBeInTheDocument();
+      expect(screen.getByText("PK36MEZN0001234567890123")).toBeInTheDocument();
+      expect(screen.queryByText(/Easypaisa:/)).not.toBeInTheDocument();
       // ADR 0003: "escrow" is renamed "payment hold"; the modal says "Payment Guarantee".
       expect(screen.getByText(/100% Payment Guarantee/)).toBeInTheDocument();
+    });
+
+    it("blocks payment when no accounts are set up", async () => {
+      vi.spyOn(BookingsService, "readPaymentAccountsApiV1BookingsPaymentAccountsGet").mockResolvedValue({
+        configured: false,
+      } as never);
+      render(
+        <ReceiptUploadModal isOpen={true} booking={mockBooking} onClose={vi.fn()} onSuccess={vi.fn()} />
+      );
+
+      expect(await screen.findByTestId("payment-accounts-missing")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Submit Payment Proof/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/0300-/)).not.toBeInTheDocument();
     });
 
     it("submits receipt proof URL and reference note successfully", async () => {
@@ -61,7 +91,7 @@ describe("Phase V3 Frontend Components (Tasks 86-88)", () => {
       );
 
       fireEvent.change(
-        screen.getByPlaceholderText(/TID-984729184/),
+        await screen.findByPlaceholderText(/TID-984729184/),
         { target: { value: "JC-99887766" } }
       );
       fireEvent.change(

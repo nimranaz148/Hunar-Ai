@@ -27,6 +27,7 @@ from app.schemas.booking import (
     BookingReviewResponse,
     BookingUpdateRequest,
     MeetingLinkUpdateRequest,
+    PaymentAccountsResponse,
     PresenceActionRequest,
     ReceiptUploadRequest,
     RoomTokenResponse,
@@ -40,6 +41,27 @@ from app.services.notification import notify
 from app.services.session_summary import run_session_summary_agent
 
 logger = logging.getLogger(__name__)
+
+
+async def get_payment_accounts(db: AsyncSession) -> PaymentAccountsResponse:
+    """Manual payment accounts set by the Super Admin in System Settings.
+
+    Configured only with an account title and at least one wallet number or a full bank
+    account, so the page never shows half an account or placeholder numbers.
+    """
+    from app.services.admin import get_settings
+
+    cfg = await get_settings(db)
+    has_wallet = bool(cfg.payment_jazzcash_number or cfg.payment_easypaisa_number)
+    has_bank = bool(cfg.payment_bank_name and cfg.payment_bank_iban)
+    return PaymentAccountsResponse(
+        configured=bool(cfg.payment_account_title) and (has_wallet or has_bank),
+        account_title=cfg.payment_account_title,
+        jazzcash_number=cfg.payment_jazzcash_number,
+        easypaisa_number=cfg.payment_easypaisa_number,
+        bank_name=cfg.payment_bank_name,
+        bank_iban=cfg.payment_bank_iban,
+    )
 
 
 def _build_booking_detail_response(
@@ -154,6 +176,11 @@ async def create_booking(
     booking_id = uuid.uuid4()
 
     payment_mode = (data.payment_mode or "demo").lower()
+    if payment_mode == "manual" and not (await get_payment_accounts(db)).configured:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Manual payments are not set up yet. Please choose another payment option.",
+        )
     initial_payment_status = "held" if payment_mode == "demo" else "pending"
 
     # 1. Create booking row

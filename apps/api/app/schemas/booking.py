@@ -240,3 +240,14 @@ class ReminderProcessResponse(BaseModel):
 
     reminders_24h_sent: int
     reminders_15m_sent: int
+
+
+class PaymentAccountsResponse(BaseModel):
+    """Where an entrepreneur sends a manual payment. configured=False: manual mode is off."""
+
+    configured: bool
+    account_title: str = ""
+    jazzcash_number: str = ""
+    easypaisa_number: str = ""
+    bank_name: str = ""
+    bank_iban: str = ""

@@ -374,6 +374,14 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "rate_limit_per_minute": 100,
 }
 
+PAYMENT_ACCOUNT_KEYS = (
+    "payment_account_title",
+    "payment_jazzcash_number",
+    "payment_easypaisa_number",
+    "payment_bank_name",
+    "payment_bank_iban",
+)
+
 
 async def get_settings(db: AsyncSession) -> SettingsResponse:
     """Read all configuration settings from the settings table."""
@@ -395,6 +403,7 @@ async def get_settings(db: AsyncSession) -> SettingsResponse:
         rate_limit_per_minute=int(
             setting_map.get("rate_limit_per_minute", DEFAULT_SETTINGS["rate_limit_per_minute"])
         ),
+        **{key: str(setting_map.get(key) or "") for key in PAYMENT_ACCOUNT_KEYS},
     )
 
 

@@ -157,6 +157,7 @@ export type { PaginatedResponse_MentorServiceItemResponse_ } from './models/Pagi
 export type { PaginatedResponse_MentorSummaryResponse_ } from './models/PaginatedResponse_MentorSummaryResponse_';
 export type { PaginatedResponse_MetricsSnapshotResponse_ } from './models/PaginatedResponse_MetricsSnapshotResponse_';
 export type { ParticipantInfo } from './models/ParticipantInfo';
+export type { PaymentAccountsResponse } from './models/PaymentAccountsResponse';
 export type { PaymentLedgerItemResponse } from './models/PaymentLedgerItemResponse';
 export type { PendingMentorApplicationItem } from './models/PendingMentorApplicationItem';
 export type { PillarItem } from './models/PillarItem';

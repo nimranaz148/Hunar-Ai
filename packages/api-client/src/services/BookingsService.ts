@@ -9,6 +9,7 @@ import type { BookingReviewRequest } from '../models/BookingReviewRequest';
 import type { BookingUpdateRequest } from '../models/BookingUpdateRequest';
 import type { MeetingLinkUpdateRequest } from '../models/MeetingLinkUpdateRequest';
 import type { PaginatedResponse_BookingItemResponse_ } from '../models/PaginatedResponse_BookingItemResponse_';
+import type { PaymentAccountsResponse } from '../models/PaymentAccountsResponse';
 import type { PresenceActionRequest } from '../models/PresenceActionRequest';
 import type { ReceiptUploadRequest } from '../models/ReceiptUploadRequest';
 import type { ReminderProcessResponse } from '../models/ReminderProcessResponse';
@@ -76,6 +77,17 @@ export class BookingsService {
             errors: {
                 422: `Validation Error`,
             },
+        });
+    }
+    /**
+     * Manual payment accounts (where to send a payment)
+     * @returns PaymentAccountsResponse Successful Response
+     * @throws ApiError
+     */
+    public static readPaymentAccountsApiV1BookingsPaymentAccountsGet(): CancelablePromise<PaymentAccountsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/bookings/payment-accounts',
         });
     }
     /**
