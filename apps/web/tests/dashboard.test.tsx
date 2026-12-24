@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import EntrepreneurDashboardPage from "@/app/(dashboard)/dashboard/page";
 import {
   BusinessService,
+  OrdersService,
   type BusinessResponse,
   type EntrepreneurDashboardResponse,
 } from "@/lib/api";
@@ -98,6 +99,9 @@ const mockDashboard: EntrepreneurDashboardResponse = {
 describe("EntrepreneurDashboardPage Component (D-001 Home Dashboard)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The dashboard also loads order metrics; unmocked, that hit the network and its timing
+    // decided whether the KPI cards were rendered when the test looked (failed on CI only).
+    vi.spyOn(OrdersService, "getMyOrderMetricsApiV1OrdersMetricsGet").mockResolvedValue(null as never);
   });
 
   it("renders 4 Core PRD KPI cards, today's post spotlight, and upcoming tasks", async () => {
@@ -123,8 +127,8 @@ describe("EntrepreneurDashboardPage Component (D-001 Home Dashboard)", () => {
       ).toBeInTheDocument();
     });
 
-    // 4 KPI Cards
-    expect(screen.getByText("12/30")).toBeInTheDocument();
+    // 4 KPI Cards (rendered after the dashboard request, which follows the greeting)
+    expect(await screen.findByText("12/30")).toBeInTheDocument();
     expect(screen.getByText("8")).toBeInTheDocument();
     expect(screen.getByText("+23%")).toBeInTheDocument();
     expect(screen.getByText(/15,000/)).toBeInTheDocument();

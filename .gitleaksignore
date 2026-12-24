@@ -1,0 +1,6 @@
+# Verified false positives only. Each line is a gitleaks finding fingerprint
+# (commit:path:rule:line). Real secrets must be rotated, never listed here.
+
+# apps/api/tests/test_agents.py: an 18-character fake "AIzaSy..." value used to test that the
+# trace processor redacts api_key fields. Real Google API keys are 39 characters; this is not one.
+c454ab9aa65d901e1e7485d578b1d992bc22bf66:apps/api/tests/test_agents.py:generic-api-key:47
