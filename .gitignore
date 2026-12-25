@@ -73,3 +73,10 @@ nul
 # Runtime uploads (user screenshots and product photos), never source.
 apps/api/uploads/
 apps/api/apps/
+
+# Local env files with real secrets (e.g. apps/api/.env.production). Templates stay tracked.
+.env.*
+!.env.example
+
+.vercel
+.env*

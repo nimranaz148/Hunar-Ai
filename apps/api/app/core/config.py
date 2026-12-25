@@ -1,5 +1,7 @@
 """Application configuration settings using Pydantic Settings."""
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -60,6 +62,12 @@ class Settings(BaseSettings):
 
     # Application
     ENVIRONMENT: str = Field(default="development", description="Application environment")
+    # "none" when the web app and the API are on different sites (e.g. vercel.app and
+    # fastapicloud.dev): cookies (refresh token, live chat stream) are cross-site there.
+    # "none" requires Secure, so it is only honoured with ENVIRONMENT=production.
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = Field(
+        default="lax", description="SameSite policy for auth cookies"
+    )
     CORS_ORIGINS: str = Field(
         default="http://localhost:3000",
         description="Comma-separated CORS origins",
