@@ -19,6 +19,14 @@ import { ArrowRight, CheckCircle2, GraduationCap, Loader2, Lock, Store } from "l
 
 type DemoRole = "entrepreneur" | "mentor";
 
+/** Keep the signed-in session in browser storage and the access-token cookie. */
+function persistSession(response: TokenResponse): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("access_token", response.access_token);
+  localStorage.setItem("user", JSON.stringify(response.user));
+  document.cookie = `access_token=${response.access_token}; path=/; max-age=86400; SameSite=Lax`;
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -51,11 +59,7 @@ function LoginForm() {
 
   // Same session handling for password and demo sign-in.
   const finishSignIn = (response: TokenResponse) => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("access_token", response.access_token);
-      localStorage.setItem("user", JSON.stringify(response.user));
-      document.cookie = `access_token=${response.access_token}; path=/; max-age=86400; SameSite=Lax`;
-    }
+    persistSession(response);
 
     // Back to the page her session expired on, else role-based routing per PRD §14.2
     const role = response.user.role;
