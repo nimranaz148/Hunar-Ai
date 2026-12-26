@@ -89,7 +89,7 @@ Web app will be available at:
 
 | Role | Email | Password | Purpose |
 |------|-------|----------|---------|
-| **Super Admin** | `admin@hunar.pk` | `Admin1234!` | Cohort management, feature flags, system telemetry |
+| **Super Admin** | `admin@hunar.pk` | set by `SUPER_ADMIN_PASSWORD` when seeding | Cohort management, feature flags, system telemetry |
 | **Entrepreneur** | `fatima@hunar.pk` | `User1234!` | Flagship demo user (Fatima Ali — Zauq-e-Hunar Pret) |
 | **Mentor** | `ayesha.mentor@hunar.pk` | `Mentor1234!` | Fashion specialist mentor |
 

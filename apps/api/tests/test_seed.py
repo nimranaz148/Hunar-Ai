@@ -18,6 +18,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.core.config import settings
+
 # Ensure scripts dir is accessible
 scripts_dir = Path(__file__).resolve().parent.parent.parent.parent / "scripts"
 if str(scripts_dir) not in sys.path:
@@ -76,6 +78,12 @@ class MockAsyncSession:
         return mock_result
 
 
+@pytest.fixture(autouse=True)
+def _admin_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The seed needs an explicit Super Admin password; tests use a throwaway one."""
+    monkeypatch.setattr(settings, "SUPER_ADMIN_PASSWORD", "Test-Only-Admin-Pass-1")
+
+
 @pytest.mark.asyncio
 async def test_seed_super_admin() -> None:
     """Verify super admin is created with proper role, status, and password hash."""
@@ -85,7 +93,15 @@ async def test_seed_super_admin() -> None:
     assert admin.role == "super_admin"
     assert admin.status == "active"
     assert admin.email == "admin@hunar.pk"
-    assert verify_password("Admin1234!", admin.password_hash)
+    assert verify_password("Test-Only-Admin-Pass-1", admin.password_hash)
+
+
+@pytest.mark.asyncio
+async def test_seed_refuses_super_admin_without_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No SUPER_ADMIN_PASSWORD: the seed stops instead of using a default password."""
+    monkeypatch.setattr(settings, "SUPER_ADMIN_PASSWORD", "")
+    with pytest.raises(SystemExit):
+        await seed.seed_super_admin(MockAsyncSession())  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio

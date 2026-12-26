@@ -22,6 +22,8 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://hunar:hunar_e2e@postgres:5432/hunar
       JWT_SECRET: e2e-only-signing-key-not-a-secret-0123456789abcdef
+      # The e2e specs sign in with this; throwaway database, CI only.
+      SUPER_ADMIN_PASSWORD: Admin1234!
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       ENVIRONMENT: test
       PYTHONPATH: /app

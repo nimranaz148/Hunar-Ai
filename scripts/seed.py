@@ -93,12 +93,19 @@ logger = logging.getLogger("seed")
 async def seed_super_admin(session: AsyncSession) -> User:
     """Ensure at least one active Super Admin exists."""
     admin_email = settings.SUPER_ADMIN_EMAIL or "admin@hunar.pk"
-    admin_pass = settings.SUPER_ADMIN_PASSWORD or "Admin1234!"
+    # No default: a password written here is public in the repo, and a deployed database
+    # seeded with it hands anyone the Super Admin account.
+    admin_pass = settings.SUPER_ADMIN_PASSWORD
 
     result = await session.execute(select(User).where(User.email == admin_email))
     admin = result.scalar_one_or_none()
 
     if not admin:
+        if not admin_pass:
+            raise SystemExit(
+                "SUPER_ADMIN_PASSWORD is not set. Set it in the environment (apps/api/.env "
+                "locally) before seeding; the Super Admin is never created with a default password."
+            )
         admin = User(
             id=uuid.uuid4(),
             email=admin_email,
