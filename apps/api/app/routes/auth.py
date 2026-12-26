@@ -40,8 +40,8 @@ def _set_auth_cookies(
         key="refresh_token",
         value=refresh_token,
         httponly=True,
-        secure=settings.ENVIRONMENT == "production",
-        samesite="lax",
+        secure=_secure_cookies(),
+        samesite=settings.COOKIE_SAMESITE,
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
         path="/api/v1/auth",
     )
@@ -50,22 +50,31 @@ def _set_auth_cookies(
             key="access_token",
             value=access_token,
             httponly=False,
-            secure=settings.ENVIRONMENT == "production",
-            samesite="lax",
+            secure=_secure_cookies(),
+            samesite=settings.COOKIE_SAMESITE,
             max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             path="/",
         )
 
 
+def _secure_cookies() -> bool:
+    # Browsers drop SameSite=None cookies that are not Secure.
+    return settings.ENVIRONMENT == "production" or settings.COOKIE_SAMESITE == "none"
+
+
 def _clear_auth_cookies(response: Response) -> None:
-    """Clear auth cookies."""
+    """Clear auth cookies (same attributes as when set, or cross-site browsers keep them)."""
     response.delete_cookie(
         key="refresh_token",
         path="/api/v1/auth",
+        secure=_secure_cookies(),
+        samesite=settings.COOKIE_SAMESITE,
     )
     response.delete_cookie(
         key="access_token",
         path="/",
+        secure=_secure_cookies(),
+        samesite=settings.COOKIE_SAMESITE,
     )
 
 
