@@ -316,7 +316,7 @@ https://hunar-v2.vercel.app
 ### 4. End-to-End Authentication Test
 
 1. Navigate to `/login`
-2. Enter credentials (if seeded): `admin@hunar.pk` / `Admin1234!`
+2. Enter credentials: `admin@hunar.pk` and the `SUPER_ADMIN_PASSWORD` you seeded with (there is no default)
 3. Verify:
    - Login succeeds
    - Redirects to `/dashboard` or `/admin`

@@ -188,6 +188,9 @@ lane_web() {
   has_script lint && step "web: lint" npm run --silent lint
   has_script typecheck && step "web: typecheck" npm run --silent typecheck
   [ -f tsconfig.json ] && ! has_script typecheck && step "web: tsc" npx tsc --noEmit
+  # A cold first import of jsdom can take ~30s on Windows, longer than vitest's worker start
+  # limit, and the run then reports "no tests". Load it once so the workers start warm.
+  has_script test && { node -e "require('jsdom')" > /dev/null 2>&1 || true; }
   has_script test && step "web: test" npm run --silent test
   has_script build && step "web: build" npm run --silent build
   return 0

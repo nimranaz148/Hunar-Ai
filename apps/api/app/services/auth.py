@@ -248,26 +248,39 @@ async def authenticate(
     user.failed_login_count = 0
     user.locked_until = None
 
-    # Issue tokens
+    access_token, raw_rt = await _issue_session(
+        db, user, action="auth.login.success", ip=ip, user_agent=user_agent
+    )
+    return user, access_token, raw_rt
+
+
+async def _issue_session(
+    db: AsyncSession,
+    user: User,
+    *,
+    action: str,
+    ip: str | None,
+    user_agent: str | None,
+) -> tuple[str, str]:
+    """Create an access token and a new refresh-token family, and audit the sign-in."""
     access_token = create_access_token(user_id=user.id, role=user.role, email=user.email)
     raw_rt, rt_hash, rt_expires = generate_refresh_token()
-    family_id = uuid.uuid4()
 
-    refresh_token_record = RefreshToken(
-        id=uuid.uuid4(),
-        user_id=user.id,
-        token_hash=rt_hash,
-        family_id=family_id,
-        expires_at=rt_expires,
-        created_at=datetime.now(UTC),
+    db.add(
+        RefreshToken(
+            id=uuid.uuid4(),
+            user_id=user.id,
+            token_hash=rt_hash,
+            family_id=uuid.uuid4(),
+            expires_at=rt_expires,
+            created_at=datetime.now(UTC),
+        )
     )
-    db.add(refresh_token_record)
     await db.flush()
 
-    # Audit row: auth.login.success
     await record_audit_log(
         db,
-        action="auth.login.success",
+        action=action,
         actor_id=user.id,
         actor_role=user.role,
         target_type="user",
@@ -275,7 +288,45 @@ async def authenticate(
         ip=ip,
         user_agent=user_agent,
     )
+    return access_token, raw_rt
 
+
+DEMO_ROLES = ("entrepreneur", "mentor")
+
+
+async def demo_login(
+    db: AsyncSession,
+    role: str,
+    *,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> tuple[User, str, str]:
+    """Sign in to the shared demo account for a role, without a password.
+
+    Only entrepreneur and mentor demos exist; there is never a demo admin. The accounts are
+    named in settings (DEMO_ENTREPRENEUR_EMAIL / DEMO_MENTOR_EMAIL); the caller checks the
+    demo_login feature flag. No password is involved, so failed logins on the public demo
+    accounts cannot lock visitors out of the demo.
+    """
+    from app.core.config import settings
+
+    emails = {
+        "entrepreneur": settings.DEMO_ENTREPRENEUR_EMAIL,
+        "mentor": settings.DEMO_MENTOR_EMAIL,
+    }
+    email = emails.get(role, "").strip().lower()
+    if role not in DEMO_ROLES or not email:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No demo for this role")
+
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if user is None or user.role != role or user.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="The demo account is not available"
+        )
+
+    access_token, raw_rt = await _issue_session(
+        db, user, action="auth.demo_login", ip=ip, user_agent=user_agent
+    )
     return user, access_token, raw_rt
 
 

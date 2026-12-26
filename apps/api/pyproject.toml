@@ -2,9 +2,9 @@
 name = "hunar-api"
 version = "0.1.0"
 description = "Hunar v2 — AI-powered platform for Pakistani home-business women"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 dependencies = [
-    "fastapi>=0.115.0",
+    "fastapi[standard]>=0.115.0",
     "uvicorn[standard]>=0.32.0",
     "sqlalchemy[asyncio]>=2.0.36",
     "alembic>=1.14.0",
@@ -70,3 +70,7 @@ markers = [
     "live: marks tests that require real API keys (deselect with '-m \"not live\"')",
     "real_budget: runs the real daily-budget and kill-switch checks instead of the test stub",
 ]
+
+[tool.fastapi]
+# FastAPI Cloud and `fastapi run` start this app.
+entrypoint = "app.main:app"

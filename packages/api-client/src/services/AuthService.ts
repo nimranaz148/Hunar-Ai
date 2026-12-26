@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { ChangePasswordRequest } from '../models/ChangePasswordRequest';
+import type { DemoLoginRequest } from '../models/DemoLoginRequest';
 import type { LoginRequest } from '../models/LoginRequest';
 import type { MentorApplyRequest } from '../models/MentorApplyRequest';
 import type { MentorApplyResponse } from '../models/MentorApplyResponse';
@@ -70,6 +71,27 @@ export class AuthService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/auth/login',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: `Validation Error`,
+            },
+        });
+    }
+    /**
+     * One-click sign-in to a shared demo account (entrepreneur or mentor)
+     * Public on purpose, like /login. Off when the demo_login feature flag is off.
+     * @returns TokenResponse Successful Response
+     * @throws ApiError
+     */
+    public static demoLoginRouteApiV1AuthDemoLoginPost({
+        requestBody,
+    }: {
+        requestBody: DemoLoginRequest,
+    }): CancelablePromise<TokenResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/auth/demo-login',
             body: requestBody,
             mediaType: 'application/json',
             errors: {

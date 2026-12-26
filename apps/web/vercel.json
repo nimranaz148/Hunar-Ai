@@ -1,14 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd apps/web && pnpm build",
-  "devCommand": "cd apps/web && pnpm dev",
-  "installCommand": "pnpm install",
-  "outputDirectory": "apps/web/.next",
   "framework": "nextjs",
-  "regions": ["sin1"],
-  "env": {
-    "NEXT_PUBLIC_API_URL": "@api_url"
-  },
+  "installCommand": "npx --yes pnpm@12.8.1 install --frozen-lockfile",
+  "regions": [
+    "sin1"
+  ],
   "headers": [
     {
       "source": "/(.*)",

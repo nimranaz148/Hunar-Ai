@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.models.user import User
 from app.schemas.admin import ChangePasswordRequest
 from app.schemas.auth import (
+    DemoLoginRequest,
     LoginRequest,
     MentorApplyRequest,
     MentorApplyResponse,
@@ -23,6 +24,7 @@ from app.services.auth import (
     apply_mentor,
     authenticate,
     change_user_password,
+    demo_login,
     register_user,
     revoke_user_refresh_token,
     rotate_refresh_token,
@@ -40,8 +42,8 @@ def _set_auth_cookies(
         key="refresh_token",
         value=refresh_token,
         httponly=True,
-        secure=settings.ENVIRONMENT == "production",
-        samesite="lax",
+        secure=_secure_cookies(),
+        samesite=settings.COOKIE_SAMESITE,
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
         path="/api/v1/auth",
     )
@@ -50,22 +52,31 @@ def _set_auth_cookies(
             key="access_token",
             value=access_token,
             httponly=False,
-            secure=settings.ENVIRONMENT == "production",
-            samesite="lax",
+            secure=_secure_cookies(),
+            samesite=settings.COOKIE_SAMESITE,
             max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             path="/",
         )
 
 
+def _secure_cookies() -> bool:
+    # Browsers drop SameSite=None cookies that are not Secure.
+    return settings.ENVIRONMENT == "production" or settings.COOKIE_SAMESITE == "none"
+
+
 def _clear_auth_cookies(response: Response) -> None:
-    """Clear auth cookies."""
+    """Clear auth cookies (same attributes as when set, or cross-site browsers keep them)."""
     response.delete_cookie(
         key="refresh_token",
         path="/api/v1/auth",
+        secure=_secure_cookies(),
+        samesite=settings.COOKIE_SAMESITE,
     )
     response.delete_cookie(
         key="access_token",
         path="/",
+        secure=_secure_cookies(),
+        samesite=settings.COOKIE_SAMESITE,
     )
 
 
@@ -116,6 +127,32 @@ async def login(
     user_agent = request.headers.get("user-agent")
     user, access_token, raw_refresh_token = await authenticate(
         db, data, ip=client_ip, user_agent=user_agent
+    )
+    _set_auth_cookies(response, raw_refresh_token, access_token=access_token)
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",  # noqa: S106
+        user=UserResponse.model_validate(user),
+    )
+
+
+@router.post(
+    "/demo-login",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    summary="One-click sign-in to a shared demo account (entrepreneur or mentor)",
+)
+async def demo_login_route(
+    data: DemoLoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    """Public on purpose, like /login. Off when the demo_login feature flag is off."""
+    await ensure_enabled(db, "demo_login", "Demo sign-in")
+    client_ip = request.client.host if request.client else None
+    user, access_token, raw_refresh_token = await demo_login(
+        db, data.role, ip=client_ip, user_agent=request.headers.get("user-agent")
     )
     _set_auth_cookies(response, raw_refresh_token, access_token=access_token)
     return TokenResponse(
