@@ -37,6 +37,12 @@ class RegisterRequest(BaseModel):
         return value
 
 
+class DemoLoginRequest(BaseModel):
+    """One-click demo sign-in: which demo account to open. There is no admin demo."""
+
+    role: Literal["entrepreneur", "mentor"]
+
+
 class LoginRequest(BaseModel):
     """F-002 Login request payload."""
 

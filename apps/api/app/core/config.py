@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # Uploaded files (product photos, metrics screenshots). Empty means apps/api/uploads.
     UPLOAD_DIR: str = Field(default="", description="Directory for uploaded files")
 
+    # One-click demo sign-in (login page "Try as ..." buttons). Never an admin account.
+    DEMO_ENTREPRENEUR_EMAIL: str = Field(default="fatima@hunar.pk")
+    DEMO_MENTOR_EMAIL: str = Field(default="ayesha.mentor@hunar.pk")
+
     # Super Admin (seed)
     SUPER_ADMIN_EMAIL: str = Field(default="", description="Initial super admin email")
     SUPER_ADMIN_PASSWORD: str = Field(default="", description="Initial super admin password")

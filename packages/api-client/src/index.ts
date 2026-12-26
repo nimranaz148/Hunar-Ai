@@ -72,6 +72,7 @@ export type { DashboardTaskItem } from './models/DashboardTaskItem';
 export { DataRequest } from './models/DataRequest';
 export type { DataRequestResponse } from './models/DataRequestResponse';
 export type { DayBriefItem } from './models/DayBriefItem';
+export { DemoLoginRequest } from './models/DemoLoginRequest';
 export type { EarningsTransaction } from './models/EarningsTransaction';
 export type { EntrepreneurDashboardResponse } from './models/EntrepreneurDashboardResponse';
 export type { ExtractedMetricField } from './models/ExtractedMetricField';

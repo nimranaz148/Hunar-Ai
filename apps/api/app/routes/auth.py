@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.models.user import User
 from app.schemas.admin import ChangePasswordRequest
 from app.schemas.auth import (
+    DemoLoginRequest,
     LoginRequest,
     MentorApplyRequest,
     MentorApplyResponse,
@@ -23,6 +24,7 @@ from app.services.auth import (
     apply_mentor,
     authenticate,
     change_user_password,
+    demo_login,
     register_user,
     revoke_user_refresh_token,
     rotate_refresh_token,
@@ -125,6 +127,32 @@ async def login(
     user_agent = request.headers.get("user-agent")
     user, access_token, raw_refresh_token = await authenticate(
         db, data, ip=client_ip, user_agent=user_agent
+    )
+    _set_auth_cookies(response, raw_refresh_token, access_token=access_token)
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",  # noqa: S106
+        user=UserResponse.model_validate(user),
+    )
+
+
+@router.post(
+    "/demo-login",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    summary="One-click sign-in to a shared demo account (entrepreneur or mentor)",
+)
+async def demo_login_route(
+    data: DemoLoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    """Public on purpose, like /login. Off when the demo_login feature flag is off."""
+    await ensure_enabled(db, "demo_login", "Demo sign-in")
+    client_ip = request.client.host if request.client else None
+    user, access_token, raw_refresh_token = await demo_login(
+        db, data.role, ip=client_ip, user_agent=request.headers.get("user-agent")
     )
     _set_auth_cookies(response, raw_refresh_token, access_token=access_token)
     return TokenResponse(

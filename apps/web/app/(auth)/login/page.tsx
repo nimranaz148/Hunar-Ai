@@ -1,13 +1,23 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthService, ApiError, safeNextPath } from "@/lib/api";
+import {
+  AuthService,
+  ApiError,
+  DemoLoginRequest,
+  FeatureFlagsService,
+  apiErrorDetail,
+  safeNextPath,
+  type TokenResponse,
+} from "@/lib/api";
 import { loginSchema } from "@/lib/schemas/auth";
 import { FormField, Input } from "@/components/ui/FormField";
 import { AuthShell } from "@/components/layout/AuthShell";
-import { ArrowRight, CheckCircle2, Loader2, Lock } from "lucide-react";
+import { ArrowRight, CheckCircle2, GraduationCap, Loader2, Lock, Store } from "lucide-react";
+
+type DemoRole = "entrepreneur" | "mentor";
 
 function LoginForm() {
   const router = useRouter();
@@ -23,6 +33,61 @@ function LoginForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // One-click demo sign-in, shown while the Super Admin keeps the demo_login flag on.
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoLoading, setDemoLoading] = useState<DemoRole | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    FeatureFlagsService.getRuntimeFeatureFlagsApiV1FeatureFlagsGet()
+      .then((flags) => {
+        if (!ignore) setDemoEnabled(flags.demo_login === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Same session handling for password and demo sign-in.
+  const finishSignIn = (response: TokenResponse) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("access_token", response.access_token);
+      localStorage.setItem("user", JSON.stringify(response.user));
+      document.cookie = `access_token=${response.access_token}; path=/; max-age=86400; SameSite=Lax`;
+    }
+
+    // Back to the page her session expired on, else role-based routing per PRD §14.2
+    const role = response.user.role;
+    const next = safeNextPath(searchParams.get("next"));
+    if (response.user.force_password_change) {
+      router.push("/change-password");
+    } else if (next) {
+      router.push(next);
+    } else if (role === "super_admin") {
+      router.push("/admin");
+    } else if (role === "mentor") {
+      router.push("/mentor");
+    } else {
+      router.push("/dashboard");
+    }
+  };
+
+  const handleDemo = async (role: DemoRole) => {
+    setServerError(null);
+    setDemoLoading(role);
+    try {
+      const response = await AuthService.demoLoginRouteApiV1AuthDemoLoginPost({
+        requestBody: {
+          role: role === "mentor" ? DemoLoginRequest.role.MENTOR : DemoLoginRequest.role.ENTREPRENEUR,
+        },
+      });
+      finishSignIn(response);
+    } catch (err: unknown) {
+      setServerError(apiErrorDetail(err, "The demo is not available right now."));
+      setDemoLoading(null);
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -63,27 +128,7 @@ function LoginForm() {
         },
       });
 
-      // Persist access token and user profile in browser storage and cookie
-      if (typeof window !== "undefined") {
-        localStorage.setItem("access_token", response.access_token);
-        localStorage.setItem("user", JSON.stringify(response.user));
-        document.cookie = `access_token=${response.access_token}; path=/; max-age=86400; SameSite=Lax`;
-      }
-
-      // Back to the page her session expired on, else role-based routing per PRD §14.2
-      const role = response.user.role;
-      const next = safeNextPath(searchParams.get("next"));
-      if (response.user.force_password_change) {
-        router.push("/change-password");
-      } else if (next) {
-        router.push(next);
-      } else if (role === "super_admin") {
-        router.push("/admin");
-      } else if (role === "mentor") {
-        router.push("/mentor");
-      } else {
-        router.push("/dashboard");
-      }
+      finishSignIn(response);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         if (err.status === 423 || (err.body && String(err.body).includes("locked"))) {
@@ -178,6 +223,42 @@ function LoginForm() {
           )}
         </button>
       </form>
+
+      {demoEnabled && (
+        <div className="mt-6" data-testid="demo-login">
+          <div className="flex items-center gap-3 text-xs text-[var(--color-fg-muted)]">
+            <span className="h-px flex-1 bg-[var(--color-border)]" />
+            Just looking? Explore the demo
+            <span className="h-px flex-1 bg-[var(--color-border)]" />
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(
+              [
+                { role: "entrepreneur", label: "Try as Entrepreneur", Icon: Store },
+                { role: "mentor", label: "Try as Mentor", Icon: GraduationCap },
+              ] as const
+            ).map(({ role, label, Icon }) => (
+              <button
+                key={role}
+                type="button"
+                onClick={() => void handleDemo(role)}
+                disabled={isLoading || demoLoading !== null}
+                className="h-11 rounded-[var(--radius-md)] border-2 border-[var(--color-ink)] bg-[var(--color-surface)] text-sm font-semibold text-[var(--color-fg)] hover:bg-[var(--color-surface-hover)] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {demoLoading === role ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Icon className="w-4 h-4" />
+                )}
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-center text-2xs text-[var(--color-fg-subtle)]">
+            Shared demo accounts with sample data. No password needed.
+          </p>
+        </div>
+      )}
 
       <div className="mt-6 text-center space-y-2 text-xs text-[var(--color-fg-muted)]">
         <div>
