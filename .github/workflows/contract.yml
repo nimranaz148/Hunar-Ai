@@ -39,7 +39,7 @@ jobs:
           node-version: 22
       # The pnpm version pinned in apps/web/package.json (packageManager), not a guess.
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/web/package.json
       - name: Verify
